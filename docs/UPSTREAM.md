@@ -1,13 +1,13 @@
 # Upstream watch
 
-Projects this skill tracks for ideas. Review monthly by hand, record each decision here, and bump `metadata.upstream-reviewed` in `SKILL.md`. Last review: 2026-11-27.
+Projects this skill tracks for ideas. Review monthly by hand, record each decision here, and bump `metadata.upstream-reviewed` in `SKILL.md`. Last review: 2026-12-16.
 
 ## Watched
 
 | Project | Looked at | Notes |
 |---|---|---|
 | `humanizer-zh-next` 2.1.0 | Full `SKILL.md` | Source of most items below (no new release since 2026-10-15) |
-| `blader/humanizer` 4.0.0 | README only | Dropped its no-invention rule |
+| `blader/humanizer` 5.0.0 | Release notes & README | Dec 2026: restored strict protection hierarchy at top; flipped default paste mode to single finished rewrite |
 | `Aboudjem/humanizer-skill` | README only | Local score, voice presets, sentence-rhythm signals |
 | `conorbronsdon/avoid-ai-writing` 3.39 | README & release notes | Tiered tables, 74 patterns, pre-commit gates, Liang 2023 citation |
 | `slivenred/humanizer-zh-TW-Pro` | README & summary | Semantic fidelity, voice-sample isolation, SEO keywords, tech exemptions |
@@ -45,6 +45,19 @@ Projects this skill tracks for ideas. Review monthly by hand, record each decisi
 | Half-width punctuation check & expanded `--patterns` advisory patterns | Pattern 40, §流程第 6 步, `scripts/check.py` |
 | Annotation/review trigger words in frontmatter | `SKILL.md` frontmatter `description` |
 
+## Adopted (1.12.0)
+
+| Idea | Where it landed |
+|---|---|
+| Promote zero-issue short-circuit into workflow step 2 | `SKILL.md` §流程 |
+| Dangerous payload removal vs benign text handling in safety boundary | `SKILL.md` §你的任務 #6 |
+| Light-touch guard against turning `首先／其次／最後` prose into numbered lists | `SKILL.md` §場景力度, Pattern 44 |
+| Late-2026 tells: announcement openers, DeepSeek/corporate jargon cluster, RAG spurious attribution, post-em-dash colon rhythm/headers, Claude/Gemini/Perplexity traces | Patterns 4, 9, 10, 27, 46, 54 |
+| 37 new dev/AI/daily cross-strait terms (23 checkable + 14 context-tagged) | Pattern 34 (total 220 rows) |
+| Annotation trigger expansion (`不要改寫`, `抓問題`, `幫我看這段`) | `SKILL.md` frontmatter `description` |
+| Expanded `SIMPLIFIED_CHARS` (446 chars), `S2T_TYPO_RULES`, `TOOL_TRACES`, ROC/ISO dates, hyphenated codes, negative sign preservation, colon-density hint, `--respect-quotes`, `--json` | `scripts/check.py` |
+| JS `RegExp` grader validation, Big5 safety & metadata parity validator in CI | `scripts/validate_repo.py`, `.github/workflows/check.yml` |
+
 ## Rejected
 
 | Idea | Why |
@@ -59,4 +72,4 @@ Projects this skill tracks for ideas. Review monthly by hand, record each decisi
 
 ## Open
 
-None.
+- Evaluate flipping default paste mode to single finished rewrite (`blader/humanizer` 5.0.0) and trimming `SKILL.md` token footprint by 30–40% for `v2.0.0`.

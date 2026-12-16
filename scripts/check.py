@@ -6,6 +6,8 @@
     cat 最終稿.md | python3 scripts/check.py
     python3 scripts/check.py --source 原稿.md 最終稿.md   # 另外比對事實有沒有掉、有沒有憑空多
     python3 scripts/check.py --patterns 稿.md            # 另外列出 SKILL.md 各模式「注意詞」的命中（只提示，不影響結果）
+    python3 scripts/check.py --respect-quotes 稿.md      # 依「保護清單」略過「」『』引號內的詞彙／字形檢查
+    python3 scripts/check.py --json 最終稿.md            # 以 JSON 格式輸出（供 CI／編輯器整合）
     python3 scripts/check.py --self-test
 
 只檢查「查得準」的規則：破折號、大陸用語、簡體字與高把握簡轉繁錯字、隱形字元、
@@ -19,6 +21,7 @@ Markdown 骨架（程式碼區塊、連結、標題、表格列）的數量變�
 """
 
 import argparse
+import json
 import re
 import statistics
 import sys
@@ -39,13 +42,15 @@ INVISIBLE = {
 }
 
 TOOL_TRACES = [
-    (r"utm_source=(chatgpt\.com|openai|perplexity)", "AI 工具的 utm 參數"),
+    (r"utm_source=(chatgpt\.com|openai|perplexity|claude|gemini)", "AI 工具的 utm 參數"),
     (r"referrer=grok\.com", "Grok referrer"),
     (r"turn\d+(search|view)\d+", "ChatGPT 檢索標記"),
-    (r"oai_?cite|contentReference", "ChatGPT 引用標記"),
+    (r"oai_?cite|contentReference|attributableIndex", "ChatGPT 引用標記"),
+    (r"<antml:cite\b", "Claude 引用標記"),
     (r"\[cite: ?\d+\]|\[span_\d+\]\(start_span\)", "Gemini 引用標記"),
     (r"grok_card|grok_render_citation_card_json", "Grok 卡片標記"),
-    (r"attached_file|ppl-ai-file-upload", "Perplexity 上傳標記"),
+    (r"attached_file|ppl-ai-file-upload|https?://pplx\.ai/", "Perplexity 追蹤／上傳標記"),
+    (r"[†‡]", "DeepSeek 匕首符號痕跡"),
     (r":::writing", "未清乾淨的區塊標記"),
     (r"\[object Object\]", "序列化失敗的殘骸"),
 ]
@@ -63,6 +68,15 @@ SIMPLIFIED_CHARS = (
     "从应该结构设计资讯视频线给让种样号码标处简单复杂确认选择练习转换显编辑译读写听"
     "见观觉爱乐车东门间风飞马鸟鱼龙华语词义区专传统环错误报导称赞举办签约购买卖钱银账"
     "联帮满达图书馆历纪录医疗卫个"
+    "仅创务协压变启员响团园场块坚备头奖审将层属岁师广庆库废张弹归态总恶惯战扩扫护"
+    "担拟拥挡损摄摆断无旧暂权条档桥检楼欢欧毕汇汉沟浆测浏浓润涨渔渗湾湿滚滤滥滨灭"
+    "灯灵灾炼烂烧热独猎献画畅疯监盘砖础硕碍礼税稳穷窃窍竞笔笼筹粮紧红级纯纳纵纷纸"
+    "组细织终绕绘绝继绩绪续维综绿缓缘缩缴罗罚罢聪肤胶脏脚脱脸腾艺节苏荣药获营蓝虑"
+    "虚虽补装规览订讨训议记讲许论访证评识诉试诗诚话询详请诸诺课谁调谈谋谓谢谨谱贝"
+    "负贡财责贤败货贪贫贯贴贵贷贸费贺贼赏赔赢趋跃轨轮轻载较辅辆辈辉输辞辩边迁迈运"
+    "远违连迟递逻遗遥邮邻释鉴针钟钢钥钻铁铜铭铸链销锁锅锋锦键镇镜闪闭闯闲闷闹闻阁"
+    "阅阔队阳阴阵阶陆陈险随隐难雾静页顶项顺须顽顾顿颁预领颇颗颜额饭饮饰饱饼饿驱驻"
+    "驾验骑骗鲜鸡麦齐齿龄龟"
 )
 SIMPLIFIED_RE = re.compile("[" + "".join(sorted(set(SIMPLIFIED_CHARS))) + "]")
 
@@ -104,11 +118,26 @@ S2T_TYPO_RULES = [
         ("吹頭發", "吹頭髮"),
         ("白發蒼蒼", "白髮蒼蒼"),
         ("滿頭白發", "滿頭白髮"),
+        ("關系", "關係"),
+        ("聯系", "聯繫"),
+        ("制造", "製造"),
+        ("制作", "製作"),
+        ("制程", "製程"),
+        ("制品", "製品"),
+        ("鐘情", "鍾情"),
+        ("準許", "准許"),
+        ("盡管", "儘管"),
     )
 ] + [
     (re.compile(r"(?<![開源鏡街念心底])頭發(?![現生展動表送射出起言])"), "頭發", "頭髮"),
     (re.compile(r"(?<!皇)后來"), "后來", "後來"),
     (re.compile(r"(?<![書表正背反側全單多])面條(?![款件文理])"), "面條", "麵條"),
+    (re.compile(r"回復(?=(?:您|你|信|訊息|郵件|客服|留言|通知))"), "回復", "回覆"),
+    (re.compile(r"[儘盡]快回復"), "回復", "回覆"),
+    (re.compile(r"一只(?=[貓狗鳥魚手眼鞋襪杯碗箱盒袋表錶筆])"), "一只", "一隻"),
+    (re.compile(r"裏"), "裏", "裡"),
+    (re.compile(r"綫"), "綫", "線"),
+    (re.compile(r"爲"), "爲", "為"),
 ]
 
 EMOJI = re.compile(
@@ -257,10 +286,13 @@ def rhythm(text):
         out.append((1, "句子長度太平均，長短沒有變化"))
     if len(paras) >= 4 and cv([_clen(p) for _, p in paras]) < 0.15:
         out.append((1, "段落長度太平均"))
+    colons = sum(p.count("：") for _, p in paras)
+    if len(sents) >= 4 and colons >= 4 and colons / len(sents) >= 0.4:
+        out.append((1, "冒號密度偏高（疑似替代破折號，模式 27）"))
     return out
 
 
-def strip_protected(text):
+def strip_protected(text, respect_quotes=False):
     """把 YAML frontmatter、程式碼區塊、行內程式碼、Markdown 表格分隔線、URL 換成等長空白，位置不變，內容不掃。"""
     def blank(m):
         return re.sub(r"[^\n]", " ", m.group(0))
@@ -270,13 +302,15 @@ def strip_protected(text):
     text = re.sub(r"`[^`\n]+`", blank, text)
     text = re.sub(r"^[ \t]*(?=.*\|)(?=.*-)[ \t:|\-]+$", blank, text, flags=re.M)
     text = SAFE_URL_RE.sub(blank, text)
+    if respect_quotes:
+        text = re.sub(r"「[^」\n]+」|『[^』\n]+』", blank, text)
     return text
 
 
-def scan(text, vocab=None):
+def scan(text, vocab=None, respect_quotes=False):
     """回傳 [(行, 欄, 規則, 說明)]。行欄都是 1-based。"""
     vocab = load_vocab() if vocab is None else vocab
-    prose = strip_protected(text)
+    prose = strip_protected(text, respect_quotes=respect_quotes)
     hits = []
 
     def add(offset, rule, note, src=text):
@@ -346,10 +380,15 @@ def scan(text, vocab=None):
 
 URL_RE = SAFE_URL_RE
 EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-DATE_RE = re.compile(r"\d{4}\s*年\s*\d{1,2}\s*月(?:\s*\d{1,2}\s*日)?|\d{1,2}\s*月\s*\d{1,2}\s*日")
+DATE_RE = re.compile(
+    r"民國\s*\d{2,3}\s*年\s*\d{1,2}\s*月(?:\s*\d{1,2}\s*日)?"
+    r"|\d{4}\s*年\s*\d{1,2}\s*月(?:\s*\d{1,2}\s*日)?"
+    r"|\d{1,2}\s*月\s*\d{1,2}\s*日"
+    r"|\b\d{4}[-/]\d{1,2}[-/]\d{1,2}\b"
+)
 VERSION_RE = re.compile(r"\bv?\d+(?:\.\d+){2,}\b")
-NUMBER_RE = re.compile(r"\d[\d,]*(?:\.\d+)?")
-CODE_RE = re.compile(r"\b(?=[A-Z0-9]*[A-Z])(?=[A-Z0-9]*\d)[A-Z][A-Z0-9]{3,}\b")
+NUMBER_RE = re.compile(r"(?:(?<![A-Za-z0-9-])-(?=\d)|(?<![A-Za-z0-9]))\d[\d,]*(?:\.\d+)?")
+CODE_RE = re.compile(r"\b(?=.{4,}\b)(?=[A-Z0-9-]*[A-Z])(?=[A-Z0-9-]*\d)[A-Z][A-Z0-9]{1,}(?:-[A-Z0-9]+)*\b")
 QUOTE_RE = re.compile(r"「[^」]+」|『[^』]+』")
 FENCE_RE = re.compile(r"^```.*?^```|`[^`\n]+`", re.S | re.M)
 
@@ -364,7 +403,7 @@ def _normalize_url(u):
         (k, v)
         for k, v in pairs
         if not (
-            (k == "utm_source" and v in ("chatgpt.com", "openai", "perplexity"))
+            (k == "utm_source" and v in ("chatgpt.com", "openai", "perplexity", "claude", "gemini"))
             or (k == "referrer" and v == "grok.com")
         )
     ]
@@ -440,12 +479,16 @@ def compare(source, draft):
     return hits
 
 
-def report(name, text):
-    hits = scan(text)
+def skipped_context_terms(text, respect_quotes=False):
+    prose = strip_protected(text, respect_quotes=respect_quotes)
+    return sorted({w for w in load_context_terms() if w in prose})
+
+
+def report(name, text, respect_quotes=False):
+    hits = scan(text, respect_quotes=respect_quotes)
     for line, col, rule, note in hits:
         print(f"{name}:{line}:{col}  {rule}  {note}")
-    prose = strip_protected(text)
-    skipped = sorted({w for w in load_context_terms() if w in prose})
+    skipped = skipped_context_terms(text, respect_quotes=respect_quotes)
     if skipped:
         print(f"{name}  略過標語境的詞，請人工看是不是大陸用法：{'、'.join(skipped)}", file=sys.stderr)
     return hits
@@ -479,6 +522,9 @@ def self_test():
     assert rules("第一段\n\n---\n\n第二段") == set()
     assert rules("他說\u200b好") == {"隱形字元"}
     assert rules("見 https://a.com/?utm_source=chatgpt.com") == {"工具痕跡"}
+    assert rules("見 https://a.com/?utm_source=claude") == {"工具痕跡"}
+    assert rules("見 https://pplx.ai/abc") == {"工具痕跡"}
+    assert rules("這項研究顯示 attributableIndex 結果†") == {"工具痕跡"}
     assert rules("打造“智慧”城市") == {"彎引號"}
     assert rules('他說"好"') == {"直引號"}
     for hw in ("你好,世界", "太棒了!", "真的嗎?", "備註:無", "甲;乙"):
@@ -488,11 +534,19 @@ def self_test():
     assert rules("上線啦 🚀🎉🔥") == {"emoji 堆疊"}
     assert rules("上線啦 🚀") == set()
     assert rules("感謝您對【公司名稱】的支持") == {"佔位文字"}
+    # 引號保護開關
+    quoted = "對方在簡報裡寫了「打造智能軟件生態」。"
+    assert scan(quoted, vocab) and not scan(quoted, vocab, respect_quotes=True)
     # 簡體字與簡轉繁錯字
     assert "簡體字" in rules("这是一个测试")
-    for typo in ("這樣幹淨嗎", "頭發很長", "系統很復雜", "后來才發現", "這里很安靜", "一碗面條"):
+    for ch_s in ("仅此一项", "运行流畅", "系统升级", "丰富经验", "检查结果"):
+        assert "簡體字" in rules(ch_s), f"should flag simplified: {ch_s}"
+    for typo in (
+        "這樣幹淨嗎", "頭發很長", "系統很復雜", "后來才發現", "這里很安靜", "一碗面條",
+        "我們會盡快回復您", "這件事和那件事沒關系", "他養了一只貓", "台灣制造", "這裏很安靜",
+    ):
         assert "簡轉繁錯字" in rules(typo), f"should flag typo: {typo}"
-    for ok_zh in ("批准", "系統", "恢復", "回復正常", "乾淨", "頭髮", "這裡", "開頭發現", "皇後來了", "書面條款"):
+    for ok_zh in ("批准", "系統", "恢復", "回復正常", "乾淨", "頭髮", "這裡", "開頭發現", "皇後來了", "書面條款", "不只如此"):
         assert rules(ok_zh) == set(), f"false positive on {ok_zh}: {scan(ok_zh, vocab)}"
     # 行號要對
     assert scan("正常\n這個軟件", vocab)[0][0] == 2
@@ -506,9 +560,19 @@ def self_test():
         "細節 https://a.com/x ，信箱 a@b.com。條款：「已付款者不受影響。」"
     )
     assert compare(src, ok) == [], compare(src, ok)
+    # 民國年、ISO 日期、帶連字號代碼、負號保留
+    f_tw = facts("民國 115 年 10 月 1 日與 2026-10-01，優惠碼 EARLY-2026，成長 -15%，價格 10-20 元。")
+    assert "民國115年10月1日" in f_tw["日期"] and "2026-10-01" in f_tw["日期"]
+    assert "EARLY-2026" in f_tw["代碼"]
+    assert "-15" in f_tw["數字"] and "10" in f_tw["數字"] and "20" in f_tw["數字"]
+    assert any(r == "遺失事實" and "-15" in n for r, n in compare("成長 -15%", "成長 15%"))
     # 拿掉 AI 追蹤參數不算遺失或新增網址
     assert compare(
         "詳情見 https://example.com/?utm_source=chatgpt.com",
+        "詳情見 https://example.com/",
+    ) == []
+    assert compare(
+        "詳情見 https://example.com/?utm_source=claude",
         "詳情見 https://example.com/",
     ) == []
     # 日期縮水（protected-spans 案例實際發生過的失敗）
@@ -550,13 +614,14 @@ def self_test():
     mixed = "好。" + "這一句故意寫得比較長，讓整段的句子長短有明顯的落差。" * 4 + "對。很好。然後呢，我們再看看接下來要怎麼走才對。"
     assert not any("句子長度" in n for n in notes(mixed))
     assert any("段落" in n for n in notes("\n\n".join(["這是一段剛好十二個字。"] * 4)))
+    assert any("冒號密度" in n for n in notes("結果：卡住了。關鍵：沒人看。原因：忘了測。解法：重跑一次。"))
     assert rhythm("\n\n第二段開頭。好。對。是。")[0][0] == 3
     # 真的讀得到 SKILL.md 的表
     real = load_vocab()
-    assert len(real) >= 158, f"只讀到 {len(real)} 組大陸用語，表格格式可能變了"
+    assert len(real) >= 182, f"只讀到 {len(real)} 組大陸用語，表格格式可能變了"
     assert ("視頻", "影片") in real
     assert ("打印", "列印") in real and ("打印機", "印表機") in real
-    for tech in ("配置文件", "報錯信息", "線程", "回滾", "復盤"):
+    for tech in ("配置文件", "報錯信息", "線程", "回滾", "復盤", "響應頭", "異步", "魯棒性", "代碼倉庫"):
         assert scan(tech, real), f"should flag {tech}"
     assert not scan("用戶端與大數據", real) and scan("通過考試的用戶", real)
     # 台灣常見日常詞與技術專詞不誤報
@@ -564,6 +629,7 @@ def self_test():
         "現在線上報名", "濕紙巾", "菠蘿麵包", "非本科轉職", "晶華酒店", "東京地鐵",
         "脆皮雪糕", "古早味土豆麵筋", "馬鈴薯片", "物理質量",
         "閉環控制", "鏈路聚合", "地球內核", "歷史進程", "書法字體", "刷新紀錄",
+        "零組件", "心理依賴", "放大模型", "痛覺閾值", "邏輯推理",
     ):
         assert not scan(tw, real), f"TW false positive on {tw}: {scan(tw, real)}"
     # 標了語境的列不掃；長詞優先
@@ -579,9 +645,46 @@ def self_test():
     for term in (
         "代碼", "程序", "酒店", "土豆", "本科", "地鐵", "雪糕", "質量", "菠蘿", "紙巾", "登錄",
         "內核", "進程", "字體", "鏡像", "接口", "刷新", "構建",
+        "組件", "依賴", "響應", "協議", "併發", "指針", "棧", "隊列", "遍歷", "校驗", "大模型", "推理", "閾值", "埋點",
     ):
         assert term in ctx, f"missing context term: {term}"
     print(f"self-test ok（大陸用語表 {len(real)} 組）")
+
+
+def _build_json_payload(items, respect_quotes=False, with_patterns=False):
+    hits = []
+    fact_diffs = []
+    structure_diffs = []
+    pattern_hints = []
+    rhythm_hints = []
+    skipped = []
+    files = []
+    for name, text, source in items:
+        files.append(name)
+        for line, col, rule, note in scan(text, respect_quotes=respect_quotes):
+            hits.append({"file": name, "line": line, "col": col, "rule": rule, "note": note})
+        sk = skipped_context_terms(text, respect_quotes=respect_quotes)
+        if sk:
+            skipped.append({"file": name, "terms": sk})
+        if source is not None:
+            for rule, note in compare(source, text):
+                fact_diffs.append({"file": name, "rule": rule, "note": note})
+            for rule, note in compare_structure(source, text):
+                structure_diffs.append({"file": name, "rule": rule, "note": note})
+        if with_patterns:
+            for line, col, num, w in scan_patterns(text):
+                pattern_hints.append({"file": name, "line": line, "col": col, "pattern": num, "match": w})
+            for line, note in rhythm(text):
+                rhythm_hints.append({"file": name, "line": line, "note": note})
+    return {
+        "files": files,
+        "hits": hits,
+        "fact_diffs": fact_diffs,
+        "structure_diffs": structure_diffs,
+        "pattern_hints": pattern_hints,
+        "rhythm_hints": rhythm_hints,
+        "skipped_context_terms": skipped,
+    }
 
 
 def main(argv):
@@ -589,6 +692,8 @@ def main(argv):
     parser.add_argument("--self-test", action="store_true", help="執行自我測試")
     parser.add_argument("--source", metavar="ORIG", help="比對原稿與改寫稿的事實與 Markdown 骨架")
     parser.add_argument("--patterns", action="store_true", help="另外提示各模式注意詞與節奏（不影響 exit code）")
+    parser.add_argument("--respect-quotes", action="store_true", help="略過「」『』引號內的詞彙與字形檢查")
+    parser.add_argument("--json", action="store_true", help="以 JSON 格式輸出檢查結果")
     parser.add_argument("files", nargs="*", help="待檢查檔案（省略則讀 stdin）")
     args = parser.parse_args(argv)
 
@@ -607,7 +712,11 @@ def main(argv):
         else:
             draft_name = "<stdin>"
             draft = sys.stdin.read()
-        total = list(report(draft_name, draft))
+        if args.json:
+            payload = _build_json_payload([(draft_name, draft, source)], args.respect_quotes, args.patterns)
+            print(json.dumps(payload, ensure_ascii=False, indent=2))
+            return 1 if (payload["hits"] or payload["fact_diffs"]) else 0
+        total = list(report(draft_name, draft, respect_quotes=args.respect_quotes))
         for rule, note in compare(source, draft):
             print(f"{draft_name}  {rule}  {note}")
             total.append(rule)
@@ -626,9 +735,13 @@ def main(argv):
         if args.files
         else [("<stdin>", sys.stdin.read())]
     )
+    if args.json:
+        payload = _build_json_payload([(n, t, None) for n, t in inputs], args.respect_quotes, args.patterns)
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return 1 if payload["hits"] else 0
     total = []
     for name, text in inputs:
-        total += report(name, text)
+        total += report(name, text, respect_quotes=args.respect_quotes)
         if args.patterns:
             print_hints(name, text)
     if total:

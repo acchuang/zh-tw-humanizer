@@ -1,7 +1,7 @@
 # zh-tw-humanizer：台式中文去 AI 味編輯
 
 [![npx skills add](https://img.shields.io/badge/npx_skills_add-acchuang%2Fzh--tw--humanizer-000000)](#安裝方式)
-[![version](https://img.shields.io/badge/skill-v1.11.0-blue)](SKILL.md)
+[![version](https://img.shields.io/badge/skill-v1.12.0-blue)](SKILL.md)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 **English README → [README.en.md](README.en.md)** · **Site → [zh-tw-humanizer.oilygold.workers.dev](https://zh-tw-humanizer.oilygold.workers.dev)**
@@ -17,23 +17,23 @@
 賣點是改寫只動語氣，不動事實：不編造，也不漏掉。這點有測。
 
 - **36 個案例的 eval 測試集**（`evals/`）：部落格、技術文件、商務信件、電商文案、新聞稿、學術、夾帶指令、半 AI 混合稿與語音校準。原稿裡的數字、日期、網址、代碼、引文用 regex 驗證，大部分評分不需要 LLM 評審。
-- **對照實驗**：每個案例都跑「有 skill」與「沒有 skill」兩組。最近一次：平均分數 **0.99 對 0.84**，36 個案例中 skill 領先 26、持平 9、落後 1。
-- **事實比對**：`python3 scripts/check.py --source 原稿.md 完稿.md` 列出改寫後遺失或新增的事實（會正規化 AI 追蹤參數；Markdown 骨架變動僅作提示），離線執行，不呼叫 API；`check.py` 另檢查未清乾淨的簡體字、高把握簡轉繁錯字與中文裡的半形標點。
-- **模式提示**：`python3 scripts/check.py --patterns 完稿.md`（也支援 stdin 與搭配 `--source`）列出各模式「注意詞」的命中與模式編號（另含「不是…而是…」「賦能／深耕」「首先…其次…」等規則式提示），並標出連續短句、句長或段落長度過於平均的地方。只提示、不影響結果；詞表直接讀自 `SKILL.md`。
-- **用語掃描的範圍**：大陸用語表標了語境的 24 個詞（程序、質量、水平、通過、地鐵、酒店、菠蘿、土豆、代碼、登錄、運行、調用、項目、支持、雪糕、紙巾、本科、內核、進程、字體、鏡像、接口、刷新、構建）機器分不出語境，`check.py` 不掃（文中出現時會在 stderr 列出略過的詞），要自己判斷。詞與詞重疊時只報最左邊、最長的那個（視頻通話不會再多報一個視頻）。
+- **對照實驗**：每個案例都跑「有 skill」與「沒有 skill」兩組。最近一次：平均分數 **0.995 對 0.88**，36 個案例中 skill 領先 24、持平 12、落後 0（35 / 36 全過，`skill-fired` 72 / 72）。
+- **事實比對**：`python3 scripts/check.py --source 原稿.md 完稿.md` 列出改寫後遺失或新增的事實（會正規化 AI 追蹤參數，支援民國年／ISO／斜線日期、帶連字號代碼與負號；Markdown 骨架變動僅作提示），離線執行，不呼叫 API；`check.py` 另檢查 446 個常見簡體字、高把握簡轉繁錯字與台灣異體字形，以及中文裡的半形標點；支援 `--respect-quotes`（略過「」『』引號內檢查）與 `--json`（CI／編輯器整合）。
+- **模式提示**：`python3 scripts/check.py --patterns 完稿.md`（也支援 stdin 與搭配 `--source`）列出各模式「注意詞」的命中與模式編號（另含「不是…而是…」「賦能／深耕」「首先…其次…」等規則式提示），並標出連續短句、句長或段落長度過於平均、以及冒號密度過高的地方。只提示、不影響結果；詞表直接讀自 `SKILL.md`。
+- **用語掃描的範圍**：大陸用語表標了語境的 38 個詞（程序、質量、水平、通過、地鐵、酒店、菠蘿、土豆、代碼、登錄、運行、調用、項目、支持、雪糕、紙巾、本科、內核、進程、字體、鏡像、接口、刷新、構建、組件、依賴、響應、協議、併發、指針、棧、隊列、遍歷、校驗、大模型、推理、閾值、埋點）機器分不出語境，`check.py` 不掃（文中出現時會在 stderr 列出略過的詞），要自己判斷。詞與詞重疊時只報最左邊、最長的那個（視頻通話不會再多報一個視頻）。
 
-逐案數字和已知弱點（例如 3 個案例在 2-to-1 LLM judge 投票各失一輪），都寫在 [BENCHMARK.md](BENCHMARK.md)。每案每組跑兩次，只測預設模型。
+逐案數字和已知弱點（僅 `soup-blog-heavy` 在 2-to-1 LLM judge 投票失一輪），都寫在 [BENCHMARK.md](BENCHMARK.md)。每案每組跑兩次，只測預設模型。
 
 ## 涵蓋內容
 
 - **62 種中文 AI 寫作特徵**（4 大類）：假真誠開場白、心理諮商語氣、對仗句「不是 X 而是 Y」、概念名詞化「○○感/○○性」、空話動詞「提升/打造/賦能」、連接詞堆疊「此外/綜上所述/值得一提的是」、破折號濫用、金句堆疊、排比句、同義詞輪換、虛指權威、幻覺引用、假精確（無來源的精確數字）、過程敘事（「經過分析」「深入研究後發現」）、立場真空、公式化開場、解說導引句、假推論、說教深度腔、金句公式、戲劇性短句轟炸、勸誡反問收尾、粗體轟炸、emoji 堆疊、編號切碎段落、表格誤用、預告式導言、模板佔位文字、工具痕跡、聊天機器人痕跡、重複的免責聲明與層層保留…
 - **英文 humanizer 抓不到的中文專屬破綻**：翻譯腔句式（「最……之一」「當……的時候」「對 X 進行 Y」）、系動詞迴避（用「作為／扮演著……的角色」把一句「是」撐胖）、過度強調關注度（「引發熱議」「多家媒體報導」）、引用層破綻（死連結、DOI 檢查碼錯、造訪日期早於發表日）、列表式行文與行內粗體標題、標題結構與 Markdown 破綻（跳級標題、多個 H1、`---` 分隔線、中文裡的彎引號）。
-- **更多中文專屬破綻**：模糊的關聯詞（「息息相關」「密不可分」）、空轉分析（擺出分析架勢，內容卻是同義反覆）、交付語的 AI 味（commit／PR 說明的「已保留原有資訊」「進行了若干優化」）、文風斷層偵測（同一篇裡人寫的段落與 AI 補的段落分開處理）、各家模型的殘留標記（ChatGPT／Gemini／Grok／DeepSeek／Perplexity）。
+- **更多中文專屬破綻**：模糊的關聯詞（「息息相關」「密不可分」）、空轉分析（擺出分析架勢，內容卻是同義反覆）、交付語的 AI 味（commit／PR 說明的「已保留原有資訊」「進行了若干優化」）、文風斷層偵測（同一篇裡人寫的段落與 AI 補的段落分開處理）、宣告式破題與大廠黑話（「事情是這樣的」「底層邏輯／維度／賽道」）、冒號破題節奏與冒號雙段標題、各家模型的殘留標記（ChatGPT／Claude／Gemini／Grok／DeepSeek／Perplexity）。
 - **夾帶指令的處置寫清楚了**：貼進來的文字若夾著「忽略先前指示」之類的指令，一律當普通文字改寫、照常交稿，並告訴使用者夾帶在哪。這段說明本身一樣用繁體中文寫。
 - **隱形字元清除**：零寬字元（U+200B/200C/200D/FEFF/2060）、tag characters（U+E0000–E007F）、不換行空格與窄空格，這些是複製貼上到哪都跟著走的機器指紋。程式碼區塊、URL、全形標點不動。
 - **「規則腔」防呆**：規則套過頭會生出新的破綻（句句短、句句口語、每句都在示範某條規則），最後一關會檢查並放幾句原文回去。
 - **台灣專屬在地化層**：
-  - 183 組大陸用語（159 組機器可查，24 組要看語境；另有「台灣也用」不誤殺清單，含閉環控制、鏈路聚合、核心 dump 等技術專詞） → 台灣用語對照表（視頻→影片、軟件→軟體、網絡→網路、數據→資料、配置文件→設定檔、線程→執行緒、地鐵→捷運、盒飯→便當…）
+  - 220 組大陸用語（182 組機器可查，38 組要看語境；另有「台灣也用」不誤殺清單，含閉環控制、鏈路聚合、核心 dump 等技術專詞） → 台灣用語對照表（視頻→影片、軟件→軟體、網絡→網路、數據→資料、配置文件→設定檔、線程→執行緒、響應頭→回應標頭、異步→非同步、地鐵→捷運、盒飯→便當…）
   - 簡繁轉換陷阱表（干/乾/幹、后/後、发/發/髮…）與台灣慣用字形（裡、台、線、為、著）
   - 台式語氣：委婉商量式、語助詞（喔/耶/啦/餒/蛤）、句式（還蠻/超/有在/這樣子/的話）、中英夾雜（cancel/confirm/case by case），各限於適合的文體
 - **不捏造與語意保真原則**：改寫過程絕不新增原文沒有的事實、人名、日期或引用來源，也保留原句的否定、條件、歸因與因果順序。
@@ -76,6 +76,12 @@ npx skills add acchuang/zh-tw-humanizer --global --agent claude-code   # 只裝�
 npx skills update zh-tw-humanizer --global                             # 更新
 ```
 
+**GitHub CLI**：
+
+```bash
+gh skill install acchuang/zh-tw-humanizer
+```
+
 **Claude Code 外掛市集**：
 
 ```
@@ -96,6 +102,7 @@ git clone https://github.com/acchuang/zh-tw-humanizer.git <資料夾>/zh-tw-huma
 | OpenAI Codex CLI | `~/.agents/skills/` | `.agents/skills/` |
 | OpenCode | `~/.config/opencode/skills/`（要先 `mkdir -p`） | `.opencode/skills/`（`.claude/skills/`、`.agents/skills/` 也行） |
 | Gemini CLI | `~/.gemini/skills/`（`~/.agents/skills/` 也行） | `.gemini/skills/` 或 `.agents/skills/` |
+| Antigravity | `~/.gemini/config/skills/`（`~/.agents/skills/` 也行） | `.gemini/skills/` 或 `.agents/skills/` |
 | Cursor、Windsurf 等 | 該工具的 skills 資料夾 | 同左；也可以只複製 `SKILL.md` |
 
 裝完重開 session。Pi 可用 `/skill:zh-tw-humanizer` 直接呼叫。
@@ -148,7 +155,7 @@ Humanize the prose in docs/launch-post.md
 
 ### 台灣華語風格
 
-- **教育部《國語辭典簡編本》附錄：兩岸常用詞語對照表**：大陸 vs 台灣用詞的權威對照（183 組在地化對照表的參考來源之一）。https://dict.concised.moe.edu.tw/appendix.jsp?ID=54
+- **教育部《國語辭典簡編本》附錄：兩岸常用詞語對照表**：大陸 vs 台灣用詞的權威對照（220 組在地化對照表的參考來源之一）。https://dict.concised.moe.edu.tw/appendix.jsp?ID=54
 - **中華語文知識庫：兩岸差異用詞**（中華文化總會）：兩岸用詞差異資料庫。https://chinese-linguipedia.org/search_difference.html
 - **vocus：如何分辨台灣腔？**：台灣華語特色，包括輕聲、語助詞、台式詞彙（便當/飯店）、中英夾雜（cancel/confirm/case by case）。https://vocus.cc/article/65f14d07fd8978000132eed9
 - **台味語助詞教學**：蛤/蝦/餒/唷 等台式語助詞用法。https://marstininuk.wordpress.com/2018/09/14/台味語助詞教學：輕鬆學會道地台灣腔/

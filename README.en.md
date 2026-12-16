@@ -1,7 +1,7 @@
 # zh-tw-humanizer
 
 [![npx skills add](https://img.shields.io/badge/npx_skills_add-acchuang%2Fzh--tw--humanizer-000000)](#installation)
-[![version](https://img.shields.io/badge/skill-v1.11.0-blue)](SKILL.md)
+[![version](https://img.shields.io/badge/skill-v1.12.0-blue)](SKILL.md)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 **繁體中文版 README → [README.md](README.md)** · **Site → [zh-tw-humanizer.oilygold.workers.dev](https://zh-tw-humanizer.oilygold.workers.dev)**
@@ -17,23 +17,23 @@ Based on [Wikipedia's "Signs of AI writing"](https://en.wikipedia.org/wiki/Wikip
 The pitch is that a rewrite changes the voice and nothing else: no invented facts, no lost facts, no over-editing. That is tested, not asserted.
 
 - **36-case eval suite** (`evals/`): blog, tech docs, business email, e-commerce, press release, academic, prompt injection, mixed human/AI drafts, and voice calibration. Seeded numbers, dates, URLs, codes and quotes are checked by regex, so most grading needs no LLM judge.
-- **Ablation**: every case runs with the skill and against a no-skill baseline. Latest run: mean score **0.99 vs 0.84**, the skill ahead in 26 of 36 cases, tied in 9, behind in 1.
-- **Fact diff**: `python3 scripts/check.py --source orig.md draft.md` reports facts lost from, or invented in, a rewrite (normalizing AI tracking params, with Markdown structure diffs as advisory hints), offline with no API calls. `check.py` also flags leftover simplified characters, high-confidence s2t conversion typos, and half-width punctuation in Chinese prose.
-- **Pattern hints**: `python3 scripts/check.py --patterns draft.md` (also works on stdin and alongside `--source`) lists hits on each pattern's watch-words with the pattern number (plus regex hints for patterns like 不是…而是…, 賦能/深耕, 首先…其次…), and flags runs of short sentences or overly uniform sentence and paragraph lengths. Advisory only (never fails); the word list is read from `SKILL.md`.
-- **Vocabulary scan scope**: the 24 context-tagged glossary rows (程序, 質量, 水平, 通過, 地鐵, 酒店, 菠蘿, 土豆, 代碼, 登錄, 運行, 調用, 項目, 支持, 雪糕, 紙巾, 本科, 內核, 進程, 字體, 鏡像, 接口, 刷新, 構建) can't be told apart mechanically, so `check.py` skips them (listing any it skipped on stderr) and you judge those by hand. Overlapping terms report once, leftmost and longest (視頻通話 no longer also reports 視頻).
+- **Ablation**: every case runs with the skill and against a no-skill baseline. Latest run: mean score **0.995 vs 0.88**, the skill ahead in 24 of 36 cases, tied in 12, behind in 0 (35 / 36 fully passing, `skill-fired` 72 / 72).
+- **Fact diff**: `python3 scripts/check.py --source orig.md draft.md` reports facts lost from, or invented in, a rewrite (normalizing AI tracking params, supporting ROC/ISO/slash dates, hyphenated codes, and negative numbers; Markdown structure diffs as advisory hints), offline with no API calls. `check.py` also flags 446 common simplified characters, high-confidence s2t typos and variant glyphs, and half-width punctuation in Chinese prose, with `--respect-quotes` (skip inside `「」`/`『』`) and `--json` output for CI/editor hooks.
+- **Pattern hints**: `python3 scripts/check.py --patterns draft.md` (also works on stdin and alongside `--source`) lists hits on each pattern's watch-words with the pattern number (plus regex hints for patterns like 不是…而是…, 賦能/深耕, 首先…其次…), and flags runs of short sentences, overly uniform sentence/paragraph lengths, or high colon density. Advisory only (never fails); the word list is read from `SKILL.md`.
+- **Vocabulary scan scope**: the 38 context-tagged glossary rows (程序, 質量, 水平, 通過, 地鐵, 酒店, 菠蘿, 土豆, 代碼, 登錄, 運行, 調用, 項目, 支持, 雪糕, 紙巾, 本科, 內核, 進程, 字體, 鏡像, 接口, 刷新, 構建, 組件, 依賴, 響應, 協議, 併發, 指針, 棧, 隊列, 遍歷, 校驗, 大模型, 推理, 閾值, 埋點) can't be told apart mechanically, so `check.py` skips them (listing any it skipped on stderr) and you judge those by hand. Overlapping terms report once, leftmost and longest (視頻通話 no longer also reports 視頻).
 
-Per-case numbers and known weaknesses (3 cases dropped one run each on a 2-to-1 LLM judge split) are in [BENCHMARK.md](BENCHMARK.md). Two runs per arm per case, default model only.
+Per-case numbers and known weaknesses (only `soup-blog-heavy` dropped one run on a 2-to-1 LLM judge split) are in [BENCHMARK.md](BENCHMARK.md). Two runs per arm per case, default model only.
 
 ## What it covers
 
 - **62 AI writing patterns in Chinese** (4 categories): 假真誠開場白、心理諮商語氣、對仗句「不是 X 而是 Y」、概念名詞化「○○感/○○性」、空話動詞「提升/打造/賦能」、連接詞堆疊「此外/綜上所述/值得一提的是」、破折號濫用、金句堆疊、排比句、同義詞輪換、虛指權威、幻覺引用、假精確（無來源的精確數字）、過程敘事（「經過分析」「深入研究後發現」）、立場真空、公式化開場、解說導引句、假推論、說教深度腔、金句公式、戲劇性短句轟炸、勸誡反問收尾、粗體轟炸、emoji 堆疊、編號切碎段落、表格誤用、預告式導言、模板佔位文字、工具痕跡、聊天機器人痕跡、重複的免責聲明與層層保留…
 - **Chinese-specific tells English humanizers miss**: 翻譯腔句式（「最……之一」「當……的時候」「對 X 進行 Y」）、系動詞迴避（「作為/扮演著……的角色」撐胖一句「是」）、過度強調關注度（「引發熱議」「多家媒體報導」）、引用層破綻（死連結、DOI 檢查碼錯、access-date 早於發表日）、列表式行文與行內粗體標題、標題結構與 Markdown 破綻（跳級標題、多個 H1、`---` 分隔線、中文裡的彎引號）。
-- **More Chinese-specific tells**: 模糊的關聯詞（「息息相關」「密不可分」）、空轉分析（分析的架勢，同義反覆的內容）、交付語的 AI 味（commit／PR 說明的「已保留原有資訊」「進行了若干優化」）、文風斷層偵測（同一篇裡人寫的段落與 AI 補的段落分開處理）、各家模型的殘留標記（ChatGPT／Gemini／Grok／DeepSeek／Perplexity）。
+- **More Chinese-specific tells**: 模糊的關聯詞（「息息相關」「密不可分」）、空轉分析（分析的架勢，同義反覆的內容）、交付語的 AI 味（commit／PR 說明的「已保留原有資訊」「進行了若干優化」）、文風斷層偵測（同一篇裡人寫的段落與 AI 補的段落分開處理）、宣告式破題與大廠黑話（「事情是這樣的」「底層邏輯／維度／賽道」）、冒號破題節奏與冒號雙段標題、各家模型的殘留標記（ChatGPT／Claude／Gemini／Grok／DeepSeek／Perplexity）。
 - **Prompt-injection handling is specified, not just forbidden**: the embedded instruction is rewritten as ordinary text, the delivery still happens, the user is told it was there, and the reply stays in Traditional Chinese.
 - **Invisible-character cleanup**: zero-width chars (U+200B/200C/200D/FEFF/2060), tag characters (U+E0000–E007F), NBSP and narrow spaces — the provenance markers that survive every copy-paste. Code blocks, URLs, and full-width punctuation stay untouched.
 - **"Rule-flavor" guard**: over-applying the rules produces its own tell (every sentence short, colloquial, and demonstrating a rule). The final pass checks for it and puts some original sentences back.
 - **Taiwan-only localization layer**:
-  - 183 組大陸用語（159 組機器可查，24 組要看語境；另有「台灣也用」不誤殺清單，含閉環控制、鏈路聚合、核心 dump 等技術專詞） → 台灣用語對照表（視頻→影片、軟件→軟體、網絡→網路、數據→資料、配置文件→設定檔、線程→執行緒、地鐵→捷運、盒飯→便當…）
+  - 220 組大陸用語（182 組機器可查，38 組要看語境；另有「台灣也用」不誤殺清單，含閉環控制、鏈路聚合、核心 dump 等技術專詞） → 台灣用語對照表（視頻→影片、軟件→軟體、網絡→網路、數據→資料、配置文件→設定檔、線程→執行緒、響應頭→回應標頭、異步→非同步、地鐵→捷運、盒飯→便當…）
   - 簡繁轉換陷阱表（干/乾/幹、后/後、发/發/髮…）與台灣慣用字形（裡、台、線、為、著）
   - 台式語氣：委婉商量式、語助詞（喔/耶/啦/餒/蛤）、句式（還蠻/超/有在/這樣子/的話）、中英夾雜（cancel/confirm/case by case），各限於適合的文體
 - **No-fabrication & semantic fidelity**: rewrites never add facts, names, dates, or citations that aren't in the source text, and preserve negation, conditions, attribution, and causal/temporal order.
@@ -76,6 +76,12 @@ npx skills add acchuang/zh-tw-humanizer --global --agent claude-code   # one har
 npx skills update zh-tw-humanizer --global                             # update
 ```
 
+**GitHub CLI**:
+
+```bash
+gh skill install acchuang/zh-tw-humanizer
+```
+
 **Claude Code plugin marketplace**:
 
 ```
@@ -96,6 +102,7 @@ git clone https://github.com/acchuang/zh-tw-humanizer.git <folder>/zh-tw-humaniz
 | OpenAI Codex CLI | `~/.agents/skills/` | `.agents/skills/` |
 | OpenCode | `~/.config/opencode/skills/` (`mkdir -p` first) | `.opencode/skills/` (`.claude/skills/` and `.agents/skills/` also work) |
 | Gemini CLI | `~/.gemini/skills/` (`~/.agents/skills/` also works) | `.gemini/skills/` or `.agents/skills/` |
+| Antigravity | `~/.gemini/config/skills/` (`~/.agents/skills/` also works) | `.gemini/skills/` or `.agents/skills/` |
 | Cursor, Windsurf, … | the harness's skills folder | same; or just copy `SKILL.md` |
 
 Restart the session after installing. In Pi the skill registers as `/skill:zh-tw-humanizer`.
@@ -148,7 +155,7 @@ Provide a sample of the author's writing and the skill matches sentence rhythm, 
 
 ### Taiwanese Mandarin style
 
-- **教育部《國語辭典簡編本》附錄：兩岸常用詞語對照表** — authoritative 大陸 vs 台灣 vocabulary pairs (basis of the 183-row localization table). https://dict.concised.moe.edu.tw/appendix.jsp?ID=54
+- **教育部《國語辭典簡編本》附錄：兩岸常用詞語對照表** — authoritative 大陸 vs 台灣 vocabulary pairs (basis of the 220-row localization table). https://dict.concised.moe.edu.tw/appendix.jsp?ID=54
 - **中華語文知識庫：兩岸差異用詞**（中華文化總會） — cross-strait difference-word database. https://chinese-linguipedia.org/search_difference.html
 - **vocus：如何分辨台灣腔？** — 台灣華語特色：輕聲、語助詞、台式詞彙（便當/飯店）、中英夾雜（cancel/confirm/case by case）. https://vocus.cc/article/65f14d07fd8978000132eed9
 - **台味語助詞教學** — 蛤/蝦/餒/唷 等台式語助詞用法。 https://marstininuk.wordpress.com/2018/09/14/台味語助詞教學：輕鬆學會道地台灣腔/
