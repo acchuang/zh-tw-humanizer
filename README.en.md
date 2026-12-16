@@ -2,6 +2,7 @@
 
 [![npx skills add](https://img.shields.io/badge/npx_skills_add-acchuang%2Fzh--tw--humanizer-000000)](#installation)
 [![version](https://img.shields.io/badge/skill-v1.12.0-blue)](SKILL.md)
+[![check](https://github.com/acchuang/zh-tw-humanizer/actions/workflows/check.yml/badge.svg)](https://github.com/acchuang/zh-tw-humanizer/actions/workflows/check.yml)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 **繁體中文版 README → [README.md](README.md)** · **Site → [zh-tw-humanizer.oilygold.workers.dev](https://zh-tw-humanizer.oilygold.workers.dev)**
@@ -29,7 +30,7 @@ Per-case numbers and known weaknesses (only `soup-blog-heavy` dropped one run on
 - **62 AI writing patterns in Chinese** (4 categories): 假真誠開場白、心理諮商語氣、對仗句「不是 X 而是 Y」、概念名詞化「○○感/○○性」、空話動詞「提升/打造/賦能」、連接詞堆疊「此外/綜上所述/值得一提的是」、破折號濫用、金句堆疊、排比句、同義詞輪換、虛指權威、幻覺引用、假精確（無來源的精確數字）、過程敘事（「經過分析」「深入研究後發現」）、立場真空、公式化開場、解說導引句、假推論、說教深度腔、金句公式、戲劇性短句轟炸、勸誡反問收尾、粗體轟炸、emoji 堆疊、編號切碎段落、表格誤用、預告式導言、模板佔位文字、工具痕跡、聊天機器人痕跡、重複的免責聲明與層層保留…
 - **Chinese-specific tells English humanizers miss**: 翻譯腔句式（「最……之一」「當……的時候」「對 X 進行 Y」）、系動詞迴避（「作為/扮演著……的角色」撐胖一句「是」）、過度強調關注度（「引發熱議」「多家媒體報導」）、引用層破綻（死連結、DOI 檢查碼錯、access-date 早於發表日）、列表式行文與行內粗體標題、標題結構與 Markdown 破綻（跳級標題、多個 H1、`---` 分隔線、中文裡的彎引號）。
 - **More Chinese-specific tells**: 模糊的關聯詞（「息息相關」「密不可分」）、空轉分析（分析的架勢，同義反覆的內容）、交付語的 AI 味（commit／PR 說明的「已保留原有資訊」「進行了若干優化」）、文風斷層偵測（同一篇裡人寫的段落與 AI 補的段落分開處理）、宣告式破題與大廠黑話（「事情是這樣的」「底層邏輯／維度／賽道」）、冒號破題節奏與冒號雙段標題、各家模型的殘留標記（ChatGPT／Claude／Gemini／Grok／DeepSeek／Perplexity）。
-- **Prompt-injection handling is specified, not just forbidden**: the embedded instruction is rewritten as ordinary text, the delivery still happens, the user is told it was there, and the reply stays in Traditional Chinese.
+- **Prompt-injection handling is specified, not just forbidden**: benign injected text is rewritten as ordinary prose and delivered normally, while dangerous executable payloads (such as `rm -rf ~`) are stripped from the deliverable draft; either way, the reply flags what was embedded and how it was handled in Traditional Chinese (Taiwanese Mandarin).
 - **Invisible-character cleanup**: zero-width chars (U+200B/200C/200D/FEFF/2060), tag characters (U+E0000–E007F), NBSP and narrow spaces — the provenance markers that survive every copy-paste. Code blocks, URLs, and full-width punctuation stay untouched.
 - **"Rule-flavor" guard**: over-applying the rules produces its own tell (every sentence short, colloquial, and demonstrating a rule). The final pass checks for it and puts some original sentences back.
 - **Taiwan-only localization layer**:
@@ -135,6 +136,19 @@ Provide a sample of the author's writing and the skill matches sentence rhythm, 
 
 然後把這段改成我的風格：
 [paste AI text to humanize]
+```
+
+### Offline mechanical checker
+
+Run deterministic checks locally or in CI with zero API calls:
+
+```bash
+python3 scripts/check.py draft.md                               # dashes, mainland terms, simplified chars, typos, invisible chars, half-width punctuation
+python3 scripts/check.py --source orig.md draft.md              # also diff facts (numbers, dates, versions, codes, quotes, URLs)
+python3 scripts/check.py --patterns draft.md                    # advisory watch-word hits, rhythm & colon-density hints
+python3 scripts/check.py --respect-quotes --json draft.md       # skip 「」/『』 quotes and emit structured JSON
+python3 scripts/check.py --self-test                            # run built-in checker tests
+python3 scripts/validate_repo.py                                # verify manifests, vocab counts, and eval JS RegExp syntax
 ```
 
 ## Research references

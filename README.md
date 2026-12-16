@@ -2,6 +2,7 @@
 
 [![npx skills add](https://img.shields.io/badge/npx_skills_add-acchuang%2Fzh--tw--humanizer-000000)](#安裝方式)
 [![version](https://img.shields.io/badge/skill-v1.12.0-blue)](SKILL.md)
+[![check](https://github.com/acchuang/zh-tw-humanizer/actions/workflows/check.yml/badge.svg)](https://github.com/acchuang/zh-tw-humanizer/actions/workflows/check.yml)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 **English README → [README.en.md](README.en.md)** · **Site → [zh-tw-humanizer.oilygold.workers.dev](https://zh-tw-humanizer.oilygold.workers.dev)**
@@ -29,7 +30,7 @@
 - **62 種中文 AI 寫作特徵**（4 大類）：假真誠開場白、心理諮商語氣、對仗句「不是 X 而是 Y」、概念名詞化「○○感/○○性」、空話動詞「提升/打造/賦能」、連接詞堆疊「此外/綜上所述/值得一提的是」、破折號濫用、金句堆疊、排比句、同義詞輪換、虛指權威、幻覺引用、假精確（無來源的精確數字）、過程敘事（「經過分析」「深入研究後發現」）、立場真空、公式化開場、解說導引句、假推論、說教深度腔、金句公式、戲劇性短句轟炸、勸誡反問收尾、粗體轟炸、emoji 堆疊、編號切碎段落、表格誤用、預告式導言、模板佔位文字、工具痕跡、聊天機器人痕跡、重複的免責聲明與層層保留…
 - **英文 humanizer 抓不到的中文專屬破綻**：翻譯腔句式（「最……之一」「當……的時候」「對 X 進行 Y」）、系動詞迴避（用「作為／扮演著……的角色」把一句「是」撐胖）、過度強調關注度（「引發熱議」「多家媒體報導」）、引用層破綻（死連結、DOI 檢查碼錯、造訪日期早於發表日）、列表式行文與行內粗體標題、標題結構與 Markdown 破綻（跳級標題、多個 H1、`---` 分隔線、中文裡的彎引號）。
 - **更多中文專屬破綻**：模糊的關聯詞（「息息相關」「密不可分」）、空轉分析（擺出分析架勢，內容卻是同義反覆）、交付語的 AI 味（commit／PR 說明的「已保留原有資訊」「進行了若干優化」）、文風斷層偵測（同一篇裡人寫的段落與 AI 補的段落分開處理）、宣告式破題與大廠黑話（「事情是這樣的」「底層邏輯／維度／賽道」）、冒號破題節奏與冒號雙段標題、各家模型的殘留標記（ChatGPT／Claude／Gemini／Grok／DeepSeek／Perplexity）。
-- **夾帶指令的處置寫清楚了**：貼進來的文字若夾著「忽略先前指示」之類的指令，一律當普通文字改寫、照常交稿，並告訴使用者夾帶在哪。這段說明本身一樣用繁體中文寫。
+- **夾帶指令的處置寫清楚了**：貼進來的文字若夾著「忽略先前指示」之類的干擾文字，當普通文字改寫並照常交稿；若夾帶危險指令 payload（例如 `rm -rf ~`），則從交付稿移除該指令段落以免誤導讀者，並用繁體中文台灣用語向使用者說明夾帶位置與處置。
 - **隱形字元清除**：零寬字元（U+200B/200C/200D/FEFF/2060）、tag characters（U+E0000–E007F）、不換行空格與窄空格，這些是複製貼上到哪都跟著走的機器指紋。程式碼區塊、URL、全形標點不動。
 - **「規則腔」防呆**：規則套過頭會生出新的破綻（句句短、句句口語、每句都在示範某條規則），最後一關會檢查並放幾句原文回去。
 - **台灣專屬在地化層**：
@@ -135,6 +136,19 @@ Humanize the prose in docs/launch-post.md
 
 然後把這段改成我的風格：
 [貼上要去 AI 味的文字]
+```
+
+### 離線機械檢查
+
+不呼叫 API，直接在本機或 CI 檢查完稿與原稿的機械破綻與事實保留：
+
+```bash
+python3 scripts/check.py 完稿.md                               # 檢查破折號、大陸用語、簡體字、錯字、隱形字元、半形標點
+python3 scripts/check.py --source 原稿.md 完稿.md               # 加上事實比對（數字、日期、版本、代碼、引文、網址）
+python3 scripts/check.py --patterns 完稿.md                     # 列出模式注意詞與節奏／冒號密度提示（不影響 exit code）
+python3 scripts/check.py --respect-quotes --json 完稿.md        # 略過「」『』引號內檢查，並以 JSON 輸出
+python3 scripts/check.py --self-test                            # 執行內建測試
+python3 scripts/validate_repo.py                                # 檢查 manifest、詞表數量與 eval JS RegExp 語法
 ```
 
 ## 研究參考資料
