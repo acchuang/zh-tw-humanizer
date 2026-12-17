@@ -23,6 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import check  # noqa: E402
+import sync_site_checker  # noqa: E402
 
 # Legacy Big5-encodable variant characters already present in v1.11.0 SIMPLIFIED_CHARS
 LEGACY_BIG5_VARIANTS = set("与体听复机构确种网")
@@ -128,7 +129,7 @@ def validate(pre_release=False):
     doc_targets = [
         ("BENCHMARK.md", _read("BENCHMARK.md")),
         ("docs/UPSTREAM.md", _read("docs/UPSTREAM.md")),
-        ("site/public/index.html", _read("site/public/index.html")),
+        ("site/public/index.html", re.sub(r"<script>.*?</script>", "", _read("site/public/index.html"), flags=re.S)),
         ("README.md", _read("README.md").replace("（干/乾/幹、后/後、发/發/髮…）", "")),
     ]
     for rel, txt in doc_targets:
@@ -136,6 +137,17 @@ def validate(pre_release=False):
         if hits:
             errors.append(f"{rel} contains SIMPLIFIED_CHARS hits: {hits}")
 
+    # 4b. Landing page offline checker data parity
+    site_html = _read("site/public/index.html")
+    m_data = re.search(
+        re.escape(sync_site_checker.START_MARKER) + r".*?" + re.escape(sync_site_checker.END_MARKER),
+        site_html,
+        re.S,
+    )
+    if not m_data:
+        errors.append("site/public/index.html missing CHECKER_DATA markers")
+    elif m_data.group(0) != sync_site_checker.render_block(sync_site_checker.build_data()):
+        errors.append("site/public/index.html CHECKER_DATA out of sync with SKILL.md / check.py")
     # 5. Eval structural checks + JS RegExp compilation
     eval_dir = ROOT / "evals"
     cases = sorted(

@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>zh-tw-humanizer：把 AI 腔的繁體中文改回台灣人會寫的樣子</title>
-<meta name="description" content="繁體中文（台灣）去 AI 味 agent skill。只動語氣、不動事實，有 36 案例對照實測可查。Claude Code、Codex、Cursor 都能用。">
+<meta name="description" content="繁體中文（台灣）去 AI 味 agent skill。只動語氣、不動事實，有 40 案例對照實測可查。Claude Code、Codex、Cursor 都能用。">
 <meta property="og:title" content="zh-tw-humanizer">
-<meta property="og:description" content="只動語氣、不動事實的台灣中文去 AI 味 skill，附可驗證的實測數字。">
+<meta property="og:description" content="只動語氣、不動事實的台灣中文去 AI 味 skill，附可驗證的實測數字與離線檢查器。">
 <style>
-:root{--bg:#f5f4ed;--card:#faf9f5;--ink:#141413;--body:#4d4c48;--mute:#63625c;--line:#e8e6dc;--accent:#a84423;--dark:#30302e}
+:root{--bg:#f5f4ed;--card:#faf9f5;--ink:#141413;--body:#4d4c48;--mute:#63625c;--line:#e8e6dc;--accent:#a84423;--ok:#2f6b3b;--dark:#30302e}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
 .wrap{max-width:860px;margin:0 auto;padding:0 24px}
@@ -17,9 +17,10 @@ header.hero{padding:96px 0 56px}
 h1{font-size:clamp(34px,6vw,58px);line-height:1.15}
 .lede{font-size:20px;color:var(--body);max-width:36em;margin:24px 0 32px}
 .btns{display:flex;gap:12px;flex-wrap:wrap}
-.btn{display:inline-block;padding:10px 20px;border-radius:10px;text-decoration:none;font-size:16px;box-shadow:0 0 0 1px #d1cfc5}
+.btn{display:inline-block;padding:10px 20px;border-radius:10px;text-decoration:none;font-size:16px;box-shadow:0 0 0 1px #d1cfc5;border:0;cursor:pointer;font-family:inherit}
 .btn.primary{background:var(--accent);color:#fff;box-shadow:none}
 .btn.sec{background:var(--line);color:#4d4c48}
+.btn.sm{padding:6px 14px;font-size:14px;border-radius:8px}
 section{padding:56px 0;border-top:1px solid var(--line)}
 h2{font-size:32px;margin-bottom:16px}
 p{margin:0 0 14px}
@@ -38,6 +39,19 @@ li{margin-bottom:6px}
 pre{background:var(--dark);color:#faf9f5;border-radius:12px;padding:16px 20px;overflow-x:auto;font:15px/1.6 ui-monospace,Menlo,monospace;margin:12px 0}
 code{font:0.92em ui-monospace,Menlo,monospace;background:var(--line);padding:1px 6px;border-radius:5px}
 pre code{background:none;padding:0}
+.checker{background:var(--card);border-radius:12px;padding:20px 22px;box-shadow:0 0 0 1px var(--line);margin:18px 0 22px}
+.checker-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.checker-title{font-size:15px;font-weight:600;color:var(--ink)}
+.checker textarea{width:100%;min-height:130px;padding:12px 14px;border:1px solid #d1cfc5;border-radius:10px;background:#fff;color:var(--ink);font:15px/1.65 inherit;resize:vertical}
+.checker textarea:focus{outline:2px solid var(--accent);border-color:transparent}
+.checker-status{margin-top:12px;font-size:15px;font-weight:500}
+.checker-status.ok{color:var(--ok)}
+.checker-status.warn{color:var(--accent)}
+.hits{list-style:none;padding:0;margin:10px 0 0}
+.hits li{font-size:14px;padding:6px 10px;background:var(--bg);border-radius:8px;margin-bottom:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+.hits .loc{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:var(--mute)}
+.hits .rule{font-weight:600;color:var(--accent)}
+.checker-note{font-size:13px;color:var(--mute);margin-top:8px}
 footer{padding:40px 0 64px;color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
 a{color:var(--accent)}
 </style>
@@ -49,6 +63,7 @@ a{color:var(--accent)}
   <p class="lede">把 AI 腔的繁體中文改回台灣人會寫的樣子。不編造數字，不漏掉日期，不把整篇重寫成另一個人。每一項都有測試可查。</p>
   <div class="btns">
     <a class="btn primary" href="#install">安裝</a>
+    <a class="btn sec" href="#checker">線上離線檢查</a>
     <a class="btn sec" href="https://github.com/acchuang/zh-tw-humanizer/blob/main/BENCHMARK.md">看實測數字</a>
     <a class="btn sec" href="https://github.com/acchuang/zh-tw-humanizer">GitHub</a>
   </div>
@@ -69,17 +84,30 @@ a{color:var(--accent)}
 
 <section>
   <h2>有量測</h2>
-  <p class="sub">實測 36 個案例（部落格、技術文件、商務信件、電商、新聞稿、學術、夾帶指令、半 AI 混合稿、語音校準），每案都跑「有 skill」與「沒有 skill」。原稿的數字、日期、網址、引文用 regex 驗證。</p>
+  <p class="sub">實測 40 個案例（部落格、技術文件、商務信件、電商、新聞稿、學術、嵌入模式、簡轉繁錯字、工具痕跡、夾帶指令、半 AI 混合稿、語音校準），每案都跑「有 skill」與「沒有 skill」。原稿的數字、日期、網址、引文用 regex 驗證。</p>
   <div class="nums">
-    <div class="num"><b>0.995</b><span>有 skill 的平均分數<br>（沒有 skill：0.88）</span></div>
-    <div class="num"><b>24 / 36</b><span>案例領先<br>持平 12，落後 0</span></div>
+    <div class="num"><b>0.994</b><span>有 skill 的平均分數<br>（沒有 skill：0.87）</span></div>
+    <div class="num"><b>24 / 40</b><span>案例領先<br>持平 16，落後 0</span></div>
     <div class="num"><b>220</b><span>組大陸用語 → 台灣用語<br>另有「台灣也用」不誤殺清單</span></div>
   </div>
   <p class="sub">限制寫在明面上：每案每組跑兩次、只測預設模型；已知弱點與逐案數字列在 <a href="https://github.com/acchuang/zh-tw-humanizer/blob/main/BENCHMARK.md">BENCHMARK.md</a>。</p>
 </section>
 
-<section>
+<section id="checker">
   <h2>改完怎麼確認沒改壞</h2>
+  <div class="checker">
+    <div class="checker-bar">
+      <span class="checker-title">線上離線檢查器（純瀏覽器執行，文字不上傳）</span>
+      <div class="btns">
+        <button type="button" class="btn sec sm" id="load-sample">載入 AI 範例</button>
+        <button type="button" class="btn sec sm" id="clear-input">清空</button>
+      </div>
+    </div>
+    <textarea id="checker-input" placeholder="貼上要檢查的繁體中文草稿或完稿，即時掃描破折號、182 組大陸用語、446 個簡體字、簡轉繁錯字、隱形字元、半形標點與 AI 工具痕跡……"></textarea>
+    <div id="checker-status" class="checker-status"></div>
+    <ul id="checker-hits" class="hits"></ul>
+    <div id="checker-ctx" class="checker-note"></div>
+  </div>
   <pre><code>python3 scripts/check.py --source 原稿.md 完稿.md</code></pre>
   <p class="sub">離線執行，不呼叫 API。列出完稿遺失、或原稿沒有的數字、日期、版本、網址、信箱、程式碼與引文，再加上破折號、大陸用語、隱形字元等機械可驗的破綻。</p>
 </section>
@@ -87,10 +115,11 @@ a{color:var(--accent)}
 <section>
   <h2>它處理的事</h2>
   <ul>
-    <li>62 種中文 AI 寫作特徵：假真誠開場、「不是 X 而是 Y」、「賦能」「打造」、連接詞堆疊、翻譯腔、金句堆疊、層層免責。</li>
+    <li>62 種中文 AI 寫作特徵：假真誠開場、「不是 X 而是 Y」、「賦能」「打造」、連接詞堆疊、翻譯腔、金句堆疊、層層免責、冒號破題節奏與大廠黑話。</li>
     <li>台灣在地化：用詞、簡繁轉換陷阱、語助詞與語氣，依文體決定改多少，也可以指定「輕潤色」或「深入重寫」。</li>
-    <li>隱形字元清除（零寬字元、tag characters）。</li>
-    <li>夾帶指令不照做：貼進來的「忽略先前指令」照字面改寫，並告訴你它在哪裡。</li>
+    <li>貼文模式預設直接交可複製完稿；需要看草稿與審查時加一句「顯示草稿與審查」即可。</li>
+    <li>隱形字元清除（零寬字元、tag characters）與 AI 工具追蹤參數／引用標記移除。</li>
+    <li>夾帶指令不照做：貼進來的「忽略先前指令」照字面改寫，危險指令 payload 則移除並告訴你它在哪裡。</li>
     <li>價格、專有名詞、網址、引文、法律用語鎖定不動。</li>
   </ul>
 </section>
@@ -100,12 +129,219 @@ a{color:var(--accent)}
   <p class="sub">Claude Code：</p>
   <pre><code>/plugin marketplace add acchuang/zh-tw-humanizer
 /plugin install zh-tw-humanizer@zh-tw-humanizer</code></pre>
-  <p class="sub">其他工具（Codex、Cursor、OpenCode…）：</p>
+  <p class="sub">GitHub CLI：</p>
+  <pre><code>gh skill install acchuang/zh-tw-humanizer</code></pre>
+  <p class="sub">其他工具（Codex、Cursor、OpenCode、Antigravity…）：</p>
   <pre><code>npx skills add acchuang/zh-tw-humanizer --global</code></pre>
   <p class="sub">MIT 授權。</p>
 </section>
 
-<footer>zh-tw-humanizer v1.12.0 · <a href="https://github.com/acchuang/zh-tw-humanizer">GitHub</a> · <a href="https://github.com/acchuang/zh-tw-humanizer/blob/main/README.md">README</a></footer>
+<footer>zh-tw-humanizer v2.0.0 · <a href="https://github.com/acchuang/zh-tw-humanizer">GitHub</a> · <a href="https://github.com/acchuang/zh-tw-humanizer/blob/main/README.md">README</a></footer>
 </div>
+<script>
+/* CHECKER_DATA_START */
+const CHECKER_DATA = {"vocab":[["軟件","軟體"],["硬件","硬體"],["網絡","網路"],["服務器","伺服器"],["數據","資料"],["數據庫","資料庫"],["信息","資訊"],["視頻","影片"],["音頻","音訊"],["屏幕","螢幕"],["鼠標","滑鼠"],["內存","記憶體"],["硬盤","硬碟"],["U盤","隨身碟"],["打印","列印"],["打印機","印表機"],["程序員","程式設計師"],["插件","外掛／擴充功能"],["界面","介面"],["端口","連接埠"],["移動支付","行動支付"],["智能手機","智慧型手機"],["人工智能","人工智慧"],["雲計算","雲端運算"],["在線","線上"],["郵箱","信箱"],["聊天記錄","聊天紀錄"],["文件夾","資料夾"],["設置","設定"],["用戶","使用者"],["渠道","通路"],["博主","部落客"],["充電寶","行動電源"],["出租車","計程車"],["公交車","公車"],["摩托車","機車"],["盒飯","便當"],["方便麵","泡麵"],["外賣","外送"],["獼猴桃","奇異果"],["西紅柿","番茄"],["塑料袋","塑膠袋"],["衛生間","廁所"],["身份證","身分證"],["二維碼","QR Code"],["激活","啟用"],["默認","預設"],["緩存","快取"],["調試","除錯"],["編程","程式設計"],["字節","位元組"],["兼容","相容"],["搜索","搜尋"],["賬號","帳號"],["賬戶","帳戶"],["賬單","帳單"],["鏈接","連結"],["卸載","解除安裝"],["操作系統","作業系統"],["算法","演算法"],["變量","變數"],["剪貼板","剪貼簿"],["攝像頭","攝影機／鏡頭"],["筆記本電腦","筆記型電腦"],["台式機","桌上型電腦"],["激光","雷射"],["芯片","晶片"],["分辨率","解析度"],["帶寬","頻寬"],["寬帶","寬頻"],["局域網","區域網路"],["互聯網","網際網路"],["域名","網域名稱"],["數碼","數位"],["短信","簡訊"],["點贊","按讚"],["視頻通話","視訊通話"],["宕機","當機"],["死機","當機"],["優盤","隨身碟"],["光盤","光碟"],["移動硬盤","外接硬碟"],["公共汽車","公車"],["自行車","腳踏車"],["的士","計程車"],["駕駛證","駕照"],["西蘭花","青花菜"],["花菜","花椰菜"],["圓白菜","高麗菜"],["包菜","高麗菜"],["紅薯","地瓜"],["酸奶","優格／優酪乳"],["薯片","洋芋片"],["快餐","速食"],["電飯煲","電鍋"],["空調","冷氣"],["洗發水","洗髮精"],["沐浴露","沐浴乳"],["護髮素","潤髮乳"],["洗手液","洗手乳"],["衛生巾","衛生棉"],["創可貼","OK 繃"],["便利店","便利商店"],["小區","社區"],["樓盤","建案"],["保安","保全"],["簡歷","履歷"],["應聘","應徵"],["招聘","徵才"],["工資","薪水"],["社保","社會保險"],["快遞","宅配"],["發貨","出貨"],["保修","保固"],["包郵","免運"],["班主任","導師"],["周末","週末"],["一周","一週"],["上周","上週"],["下周","下週"],["本周","本週"],["周年","週年"],["激動人心","令人振奮"],["給力","很棒／很強"],["牛逼","超強"],["老鐵","兄弟／朋友"],["數字化","數位化"],["網民","網友"],["網吧","網咖"],["博客","部落格"],["微博客","微網誌"],["手機號","手機號碼"],["打車","叫車"],["拼車","共乘"],["掃描儀","掃描器"],["復印","影印"],["激光打印機","雷射印表機"],["軟盤","磁碟片"],["U 盤","隨身碟"],["手柄","搖桿／控制器"],["配置文件","設定檔"],["報錯信息","錯誤訊息"],["報錯","錯誤／回報錯誤"],["顯卡","顯示卡"],["主板","主機板"],["光標","游標"],["回車鍵","Enter 鍵"],["線程","執行緒"],["回調","回呼（程式）／回檔（股市）"],["回滾","回溯／還原"],["集群","叢集"],["負載均衡","負載平衡"],["面向對象","物件導向"],["正則表達式","正規表示式"],["默認值","預設值"],["超鏈接","超連結"],["復盤","檢討／回顧"],["拉齊","對齊／同步"],["底層邏輯","基本原理／核心原因"],["文檔","文件"],["命令行","命令列"],["響應頭","回應標頭"],["請求頭","請求標頭"],["代碼倉庫","程式碼儲存庫／repo"],["異步","非同步"],["分佈式","分散式"],["中間件","中介軟體"],["模塊","模組"],["數組","陣列"],["哈希","雜湊"],["遞歸","遞迴"],["鑒權","驗證／授權"],["密鑰","金鑰"],["灰度發布","漸進式發布／金絲雀部署"],["壓測","壓力測試"],["聯調","整合測試"],["魯棒性","強韌度／穩健性"],["激活函數","活化函數"],["轉化率","轉換率"],["數據線","傳輸線"],["插線板","延長線"],["網約車","叫車服務"]],"contextTerms":["程序","質量","水平","通過","地鐵","酒店","菠蘿","土豆","代碼","登錄","運行","調用","項目","支持","雪糕","紙巾","本科","內核","進程","字體","鏡像","接口","刷新","構建","組件","依賴","響應","協議","併發","指針","棧","隊列","遍歷","校驗","大模型","推理","閾值","埋點"],"exempt":["用戶端","大數據","數據顯示","數據分析","程序正義","法律程序","議事程序","質量守恆","水平線","水平面","通過考試","股票代碼","國家代碼","戶籍登錄","登錄商標","青花菜","靠譜","搞定","內卷","躺平","現在線上","馬鈴薯片","濕紙巾","菠蘿麵包","本科系","非本科","閉環控制","鏈路聚合","核心 dump"],"simplifiedChars":"与专业东个为举义乐习书买产仅从们会传体关写创办务动区医华协单卖卫历压发变号听启员响团园国图场块坚处备复头奖学实审对导将层属岁师帮广庆库应废开张弹归录态总恶惯战扩扫护报担拟拥择挡损换摄摆数断无旧时显暂机杂权条来构标样档桥检楼欢欧毕汇汉沟浆测济浏浓润涨渔渗湾湿滚满滤滥滨灭灯灵灾点炼烂烧热爱独猎献环现电画畅疗疯监盘码砖础硕确碍礼种称税稳穷窃窍竞笔笼筹签简粮紧红约级纪纯纳纵纷纸线练组细织终经结绕绘给络绝统继绩绪续维综绿缓编缘缩缴网罗罚罢联聪肤胶脏脑脚脱脸腾艺节苏荣药获营蓝虑虚虽补装见观规视览觉计订认讨让训议讯记讲许论设访证评识诉词译试诗诚话询该详语误说请诸诺读课谁调谈谋谓谢谨谱贝负贡财责贤败账货质贪贫购贯贴贵贷贸费贺贼资赏赔赞赢趋跃车轨转轮软轻载较辅辆辈辉辑输辞辩边达迁过迈运还这进远违连迟选递逻遗遥邮邻释鉴针钟钢钥钱钻铁铜铭银铸链销锁锅锋错锦键镇镜长门闪闭问闯闲间闷闹闻阁阅阔队阳阴阵阶际陆陈险随隐难雾静页顶项顺须顽顾顿颁预领颇频颗题颜额风飞饭饮饰饱饼饿馆马驱驻驾验骑骗鱼鲜鸟鸡麦齐齿龄龙龟","s2tRules":[["幹淨","幹淨","乾淨"],["干淨","干淨","乾淨"],["復雜","復雜","複雜"],["以后","以后","以後"],["然后","然后","然後"],["最后","最后","最後"],["背后","背后","背後"],["身后","身后","身後"],["售后","售后","售後"],["泡面","泡面","泡麵"],["拌面","拌面","拌麵"],["陽春面","陽春面","陽春麵"],["牛肉面","牛肉面","牛肉麵"],["義大利面","義大利面","義大利麵"],["規划","規划","規劃"],["計划","計划","計畫"],["標准","標准","標準"],["標志","標志","標誌"],["雜志","雜志","雜誌"],["沖刺","沖刺","衝刺"],["沖突","沖突","衝突"],["沖擊","沖擊","衝擊"],["別扭","別扭","彆扭"],["人雲亦雲","人雲亦雲","人云亦云"],["這里","這里","這裡"],["那里","那里","那裡"],["哪里","哪里","哪裡"],["心里","心里","心裡"],["家里","家里","家裡"],["洗頭發","洗頭發","洗頭髮"],["剪頭發","剪頭發","剪頭髮"],["吹頭發","吹頭發","吹頭髮"],["白發蒼蒼","白發蒼蒼","白髮蒼蒼"],["滿頭白發","滿頭白發","滿頭白髮"],["關系","關系","關係"],["聯系","聯系","聯繫"],["制造","制造","製造"],["制作","制作","製作"],["制程","制程","製程"],["制品","制品","製品"],["鐘情","鐘情","鍾情"],["準許","準許","准許"],["盡管","盡管","儘管"],["(?<![開源鏡街念心底])頭發(?![現生展動表送射出起言])","頭發","頭髮"],["(?<!皇)后來","后來","後來"],["(?<![書表正背反側全單多])面條(?![款件文理])","面條","麵條"],["回復(?=(?:您|你|信|訊息|郵件|客服|留言|通知))","回復","回覆"],["[儘盡]快回復","回復","回覆"],["一只(?=[貓狗鳥魚手眼鞋襪杯碗箱盒袋表錶筆])","一只","一隻"],["裏","裏","裡"],["綫","綫","線"],["爲","爲","為"]]};
+/* CHECKER_DATA_END */
+
+(function () {
+  const INVISIBLE = {
+    "\u200b": "零寬空格",
+    "\u200c": "零寬不連字",
+    "\u200d": "零寬連字",
+    "\ufeff": "BOM／零寬不斷空格",
+    "\u2060": "word joiner",
+    "\u00a0": "不換行空格（換成一般空格）",
+    "\u2009": "窄空格",
+    "\u202f": "窄不換行空格",
+  };
+  const TOOL_TRACES = [
+    [/utm_source=(chatgpt\.com|openai|perplexity|claude|gemini)/g, "AI 工具的 utm 參數"],
+    [/referrer=grok\.com/g, "Grok referrer"],
+    [/turn\d+(search|view)\d+/g, "ChatGPT 檢索標記"],
+    [/oai_?cite|contentReference|attributableIndex/g, "ChatGPT 引用標記"],
+    [/<antml:cite\b/g, "Claude 引用標記"],
+    [/\[cite:\s*\d+\]|\[span_\d+\]\(start_span\)/g, "Gemini 引用標記"],
+    [/grok_card|grok_render_citation_card_json/g, "Grok 卡片標記"],
+    [/attached_file|ppl-ai-file-upload|https?:\/\/pplx\.ai\//g, "Perplexity 追蹤／上傳標記"],
+    [/[†‡]/g, "DeepSeek 匕首符號痕跡"],
+    [/:::writing/g, "未清乾淨的區塊標記"],
+    [/\[object Object\]/g, "序列化失敗的殘骸"],
+  ];
+  const PLACEHOLDERS = [
+    [/Lorem ipsum/g, "模板佔位文字"],
+    [/【[^】]*(填寫|填入|插入|公司名稱|日期)[^】]*】/g, "模板佔位文字"],
+    [/\b(TBD|TODO)\b/g, "未補的佔位文字"],
+    [/(待補充|待確認|XXX)/g, "未補的佔位文字"],
+  ];
+  const SAFE_URL_RE = /https?:\/\/[A-Za-z0-9\-._~:/?#\[@!$&'(*+,;=%]+/g;
+  const CJK = "\u3400-\u9fff\uf900-\ufaff";
+  const EMOJI_RE = /[\u{1f300}-\u{1faff}\u{2600}-\u{27bf}\u{1f1e6}-\u{1f1ff}\u{2b00}-\u{2bff}]/gu;
+  const simpSet = new Set(Array.from(CHECKER_DATA.simplifiedChars || ""));
+  const s2tCompiled = (CHECKER_DATA.s2tRules || []).map(([pat, bad, good]) => [new RegExp(pat, "g"), bad, good]);
+
+  function blankPreserveNewlines(str) {
+    return str.replace(/[^\n]/g, " ");
+  }
+
+  function stripProtected(text) {
+    let out = text;
+    out = out.replace(/^---\r?\n[\s\S]*?\r?\n---(?=\r?\n|\s*$)/, (m, off) => (off === 0 ? blankPreserveNewlines(m) : m));
+    out = out.replace(/^```[\s\S]*?^```/gm, blankPreserveNewlines);
+    out = out.replace(/`[^`\n]+`/g, blankPreserveNewlines);
+    out = out.replace(/^[ \t]*(?=.*\|)(?=.*-)[ \t:|\-]+$/gm, blankPreserveNewlines);
+    out = out.replace(SAFE_URL_RE, blankPreserveNewlines);
+    return out;
+  }
+
+  function lineCol(src, offset) {
+    const before = src.slice(0, offset);
+    const lines = before.split("\n");
+    return [lines.length, lines[lines.length - 1].length + 1];
+  }
+
+  function scanText(text) {
+    const prose = stripProtected(text);
+    const hits = [];
+    const add = (offset, rule, note, src) => {
+      const [line, col] = lineCol(src, offset);
+      hits.push({ line, col, rule, note });
+    };
+
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (INVISIBLE[ch]) {
+        add(i, "隱形字元", "U+" + ch.codePointAt(0).toString(16).toUpperCase().padStart(4, "0") + " " + INVISIBLE[ch], text);
+      } else {
+        const cp = ch.codePointAt(0);
+        if (cp >= 0xe0000 && cp <= 0xe007f) {
+          add(i, "隱形字元", "U+" + cp.toString(16).toUpperCase() + " tag character", text);
+        }
+      }
+    }
+
+    for (const m of prose.matchAll(/——|—|(?<!-)--(?!-)/g)) {
+      add(m.index, "破折號", "模式 27：「" + m[0] + "」是硬規則，改標點或重組句子", prose);
+    }
+    for (const m of prose.matchAll(/[“”‘’]/g)) {
+      add(m.index, "彎引號", "模式 46：" + m[0] + " 換成「」『』", prose);
+    }
+    for (const m of prose.matchAll(new RegExp('["\'](?=[' + CJK + '])|(?<=[' + CJK + '])["\']', "g"))) {
+      add(m.index, "直引號", "模式 46：中文裡的英文引號，換成「」", prose);
+    }
+    for (const m of prose.matchAll(new RegExp("(?<=[" + CJK + "])[,!?;:]", "g"))) {
+      add(m.index, "半形標點", "模式 40：中文裡出現半形標點「" + m[0] + "」，換成全形", prose);
+    }
+    for (let i = 0; i < prose.length; i++) {
+      if (simpSet.has(prose[i])) {
+        add(i, "簡體字", "模式 35：出現簡體字「" + prose[i] + "」", prose);
+      }
+    }
+    for (const [rx, bad, good] of s2tCompiled) {
+      for (const m of prose.matchAll(rx)) {
+        add(m.index, "簡轉繁錯字", "模式 35：" + bad + " → " + good, prose);
+      }
+    }
+
+    const exemptSpans = [];
+    for (const w of CHECKER_DATA.exempt || []) {
+      let idx = 0;
+      while ((idx = prose.indexOf(w, idx)) !== -1) {
+        exemptSpans.push([idx, idx + w.length]);
+        idx += w.length;
+      }
+    }
+    const found = [];
+    for (const [term, fix] of CHECKER_DATA.vocab || []) {
+      let idx = 0;
+      while ((idx = prose.indexOf(term, idx)) !== -1) {
+        found.push([idx, idx + term.length, term, fix]);
+        idx += term.length;
+      }
+    }
+    found.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+    let reportedTo = 0;
+    for (const [s, e, term, fix] of found) {
+      if (s < reportedTo || exemptSpans.some(([a, b]) => a <= s && e <= b)) continue;
+      reportedTo = e;
+      add(s, "大陸用語", "模式 34：" + term + " → " + fix, prose);
+    }
+
+    for (const [rx, note] of TOOL_TRACES) {
+      for (const m of text.matchAll(rx)) {
+        add(m.index, "工具痕跡", "模式 54：" + note, text);
+      }
+    }
+    for (const [rx, note] of PLACEHOLDERS) {
+      for (const m of prose.matchAll(rx)) {
+        add(m.index, "佔位文字", "模式 53：" + note, prose);
+      }
+    }
+
+    const lines = prose.split("\n");
+    for (let idx = 0; idx < lines.length; idx++) {
+      const count = (lines[idx].match(EMOJI_RE) || []).length;
+      if (count >= 3) {
+        hits.push({ line: idx + 1, col: 1, rule: "emoji 堆疊", note: "模式 43：這行 " + count + " 個 emoji" });
+      }
+    }
+
+    hits.sort((a, b) => a.line - b.line || a.col - b.col);
+    const skipped = (CHECKER_DATA.contextTerms || []).filter((w) => prose.includes(w));
+    return { hits, skipped };
+  }
+
+  const inputEl = document.getElementById("checker-input");
+  const statusEl = document.getElementById("checker-status");
+  const hitsEl = document.getElementById("checker-hits");
+  const ctxEl = document.getElementById("checker-ctx");
+  const sampleBtn = document.getElementById("load-sample");
+  const clearBtn = document.getElementById("clear-input");
+
+  function render() {
+    const val = inputEl.value;
+    hitsEl.innerHTML = "";
+    ctxEl.textContent = "";
+    if (!val.trim()) {
+      statusEl.className = "checker-status";
+      statusEl.textContent = "";
+      return;
+    }
+    const { hits, skipped } = scanText(val);
+    if (hits.length === 0) {
+      statusEl.className = "checker-status ok";
+      statusEl.textContent = "機械檢查通過（無破折號、大陸用語、簡體字、簡轉繁錯字、工具痕跡與半形標點）。";
+    } else {
+      statusEl.className = "checker-status warn";
+      statusEl.textContent = "發現 " + hits.length + " 個機械破綻：";
+      for (const h of hits) {
+        const li = document.createElement("li");
+        const loc = document.createElement("span");
+        loc.className = "loc";
+        loc.textContent = h.line + ":" + h.col;
+        const rule = document.createElement("span");
+        rule.className = "rule";
+        rule.textContent = h.rule;
+        const note = document.createElement("span");
+        note.textContent = h.note;
+        li.append(loc, rule, note);
+        hitsEl.appendChild(li);
+      }
+    }
+    if (skipped.length > 0) {
+      ctxEl.textContent = "略過需人工看語境的詞：" + skipped.join("、");
+    }
+  }
+
+  inputEl.addEventListener("input", render);
+  sampleBtn.addEventListener("click", () => {
+    inputEl.value = "这个軟件非常穩定——而且上線后沒有報錯信息,歡迎見 https://example.com/?utm_source=chatgpt.com 。接下來我們會盡快回復您!";
+    render();
+  });
+  clearBtn.addEventListener("click", () => {
+    inputEl.value = "";
+    render();
+  });
+})();
+</script>
 </body>
 </html>

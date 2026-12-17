@@ -58,6 +58,15 @@ Projects this skill tracks for ideas. Review monthly by hand, record each decisi
 | Expanded `SIMPLIFIED_CHARS` (446 chars), `S2T_TYPO_RULES`, `TOOL_TRACES`, ROC/ISO dates, hyphenated codes, negative sign preservation, colon-density hint, `--respect-quotes`, `--json` | `scripts/check.py` |
 | JS `RegExp` grader validation, Big5 safety & metadata parity validator in CI | `scripts/validate_repo.py`, `.github/workflows/check.yml` |
 
+## Adopted (2.0.0)
+
+| Idea | Where it landed |
+|---|---|
+| Single-rewrite paste default (`blader/humanizer` 5.0.0); opt-in detailed mode (`顯示草稿與審查`) | `SKILL.md` §調用模式, §流程 |
+| 31.8% token/byte diet (~70.2 KB → ~47.8 KB, 1,195 → 647 lines) keeping all 62 patterns & 220 Pattern 34 rows | `SKILL.md` |
+| 4 new discriminating eval cases (`embed-commit-pr`, `s2t-typos-clean`, `tool-traces-strip`, `colon-jargon-2026`; total 40) | `evals/` |
+| Offline browser mechanical checker on landing page synced from `SKILL.md` & `scripts/check.py` | `site/public/index.html`, `scripts/sync_site_checker.py`, `scripts/validate_repo.py` |
+
 ## Rejected
 
 | Idea | Why |
@@ -72,4 +81,4 @@ Projects this skill tracks for ideas. Review monthly by hand, record each decisi
 
 ## Open
 
-- Evaluate flipping default paste mode to single finished rewrite (`blader/humanizer` 5.0.0) and trimming `SKILL.md` token footprint by 30–40% for `v2.0.0`.
+None.
