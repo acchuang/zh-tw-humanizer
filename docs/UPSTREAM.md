@@ -75,7 +75,7 @@ Projects this skill tracks for ideas. Review monthly by hand, record each decisi
 
 | Idea | Where it landed |
 |---|---|
-| Even sentence length is a hint, never a reason to edit by itself | `SKILL.md` §流程, PERSONALITY; eval `rhythm-clean` |
+| Even sentence length is a hint, never a reason to edit by itself | eval `rhythm-clean`; the `SKILL.md` wording was reverted to v2.0.0 before release (see `BENCHMARK.md`, second retest) |
 | Trade-off-free promises, connectives in every sentence, three sentences on one template, colon reveals, a subheading per paragraph in short posts, false familiarity, pre-emptive "not equivalent to" | Patterns 3, 18, 25, 27, 42, 49, 62; evals `post-oversection`, `pr-no-tradeoff` |
 | Re-read the skill when context compaction has dropped its rules | `SKILL.md` (top) |
 | Hints when units, quantities, bounds, approximations, negation or hedges change between source and draft | `scripts/check.py --source` |
