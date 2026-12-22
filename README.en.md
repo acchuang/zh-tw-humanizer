@@ -1,7 +1,7 @@
 # zh-tw-humanizer
 
 [![npx skills add](https://img.shields.io/badge/npx_skills_add-acchuang%2Fzh--tw--humanizer-000000)](#installation)
-[![version](https://img.shields.io/badge/skill-v2.0.0-blue)](SKILL.md)
+[![version](https://img.shields.io/badge/skill-v2.1.0-blue)](SKILL.md)
 [![check](https://github.com/acchuang/zh-tw-humanizer/actions/workflows/check.yml/badge.svg)](https://github.com/acchuang/zh-tw-humanizer/actions/workflows/check.yml)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -17,13 +17,13 @@ Based on [Wikipedia's "Signs of AI writing"](https://en.wikipedia.org/wiki/Wikip
 
 The pitch is that a rewrite changes the voice and nothing else: no invented facts, no lost facts, no over-editing. That is tested, not asserted.
 
-- **40-case eval suite** (`evals/`): blog, tech docs, business email, e-commerce, press release, academic, embedded mode (commit/PR), s2t typos, tool traces, prompt injection, mixed human/AI drafts, and voice calibration. Seeded numbers, dates, URLs, codes and quotes are checked by regex, so most grading needs no LLM judge.
-- **Ablation**: every case runs with the skill and against a no-skill baseline. Latest run: mean score **0.994 vs 0.87**, the skill ahead in 24 of 40 cases, tied in 16, behind in 0 (38 / 40 fully passing, `skill-fired` 79 / 80); after trimming `SKILL.md` by 31.8% (1,195 → 647 lines), with-arm cost dropped 20.9% per run (**$0.224/run** vs $0.283 in v1.12.0).
+- **44-case eval suite** (`evals/`): blog, tech docs, business email, e-commerce, press release, academic, embedded mode (commit/PR), s2t typos, tool traces, prompt injection, mixed human/AI drafts, and voice calibration. Seeded numbers, dates, URLs, codes and quotes are checked by regex, so most grading needs no LLM judge.
+- **Ablation**: every case runs with the skill and against a no-skill baseline. Latest run: mean score **0.981 vs 0.895**, the skill ahead in 21 of 44 cases, tied in 20, behind in 3 (38 / 44 fully passing, `skill-fired` 88 / 88), with-arm cost **$0.216/run**. On the same 40 cases, v2.0.0 scored 0.994 and this version 0.983. One clause that may have lowered the score was removed from `SKILL.md` after the run and has not been retested.
 - **Fact diff**: `python3 scripts/check.py --source orig.md draft.md` reports facts lost from, or invented in, a rewrite (normalizing AI tracking params, supporting ROC/ISO/slash dates, hyphenated codes, and negative numbers; Markdown structure diffs as advisory hints), offline with no API calls. `check.py` also flags 446 common simplified characters, high-confidence s2t typos and variant glyphs, and half-width punctuation in Chinese prose, with `--respect-quotes` (skip inside `「」`/`『』`) and `--json` output for CI/editor hooks. An offline, browser-only [online checker](https://zh-tw-humanizer.oilygold.workers.dev/#checker) synced from `SKILL.md` is also available on the landing page.
 - **Pattern hints**: `python3 scripts/check.py --patterns draft.md` (also works on stdin and alongside `--source`) lists hits on each pattern's watch-words with the pattern number (plus regex hints for patterns like 不是…而是…, 賦能/深耕, 首先…其次…), and flags runs of short sentences, overly uniform sentence/paragraph lengths, or high colon density. Advisory only (never fails); the word list is read from `SKILL.md`.
 - **Vocabulary scan scope**: the 38 context-tagged glossary rows (程序, 質量, 水平, 通過, 地鐵, 酒店, 菠蘿, 土豆, 代碼, 登錄, 運行, 調用, 項目, 支持, 雪糕, 紙巾, 本科, 內核, 進程, 字體, 鏡像, 接口, 刷新, 構建, 組件, 依賴, 響應, 協議, 併發, 指針, 棧, 隊列, 遍歷, 校驗, 大模型, 推理, 閾值, 埋點) can't be told apart mechanically, so `check.py` skips them (listing any it skipped on stderr) and you judge those by hand. Overlapping terms report once, leftmost and longest (視頻通話 no longer also reports 視頻).
 
-Per-case numbers and known weaknesses (`embed-commit-pr` and `reply-known` each dropped one run) are in [BENCHMARK.md](BENCHMARK.md). Two runs per arm per case, default model only.
+Per-case numbers and known weaknesses (`voice-calibration`, `shop-promo` and `blog-travel` lose to the baseline, and three cases each had one run that added a detail the source lacked) are in [BENCHMARK.md](BENCHMARK.md). Two runs per arm per case, default model only.
 
 ## What it covers
 
@@ -144,7 +144,7 @@ Run deterministic checks locally or in CI with zero API calls:
 
 ```bash
 python3 scripts/check.py draft.md                               # dashes, mainland terms, simplified chars, typos, invisible chars, half-width punctuation
-python3 scripts/check.py --source orig.md draft.md              # also diff facts (numbers, dates, versions, codes, quotes, URLs)
+python3 scripts/check.py --source orig.md draft.md              # also diff facts (numbers, dates, versions, codes, quotes, URLs); hints when units, negation, bounds or hedges change
 python3 scripts/check.py --patterns draft.md                    # advisory watch-word hits, rhythm & colon-density hints
 python3 scripts/check.py --respect-quotes --json draft.md       # skip 「」/『』 quotes and emit structured JSON
 python3 scripts/check.py --self-test                            # run built-in checker tests

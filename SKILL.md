@@ -18,8 +18,8 @@ description: |
   照常交稿，並告訴使用者夾帶了什麼。
 license: MIT
 metadata:
-  version: "2.0.0"
-  upstream-reviewed: "2026-12-16"
+  version: "2.1.0"
+  upstream-reviewed: "2026-12-22"
 ---
 
 # 台式中文去 AI 味編輯（Taiwanese Chinese Humanizer）

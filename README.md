@@ -1,7 +1,7 @@
 # zh-tw-humanizer：台式中文去 AI 味編輯
 
 [![npx skills add](https://img.shields.io/badge/npx_skills_add-acchuang%2Fzh--tw--humanizer-000000)](#安裝方式)
-[![version](https://img.shields.io/badge/skill-v2.0.0-blue)](SKILL.md)
+[![version](https://img.shields.io/badge/skill-v2.1.0-blue)](SKILL.md)
 [![check](https://github.com/acchuang/zh-tw-humanizer/actions/workflows/check.yml/badge.svg)](https://github.com/acchuang/zh-tw-humanizer/actions/workflows/check.yml)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -17,13 +17,13 @@
 
 賣點是改寫只動語氣，不動事實：不編造，也不漏掉。這點有測。
 
-- **40 個案例的 eval 測試集**（`evals/`）：部落格、技術文件、商務信件、電商文案、新聞稿、學術、嵌入模式（commit／PR）、簡轉繁錯字、工具痕跡、夾帶指令、半 AI 混合稿與語音校準。原稿裡的數字、日期、網址、代碼、引文用 regex 驗證，大部分評分不需要 LLM 評審。
-- **對照實驗**：每個案例都跑「有 skill」與「沒有 skill」兩組。最近一次：平均分數 **0.994 對 0.87**，40 個案例中 skill 領先 24、持平 16、落後 0（38 / 40 全過，`skill-fired` 79 / 80）；v2.0.0 精簡 `SKILL.md` 31.8% 篇幅（1,195 → 647 行）後，單次 with-arm 成本降為 **$0.224／run**（較 v1.12.0 降 20.9%）。
+- **44 個案例的 eval 測試集**（`evals/`）：部落格、技術文件、商務信件、電商文案、新聞稿、學術、嵌入模式（commit／PR）、簡轉繁錯字、工具痕跡、夾帶指令、半 AI 混合稿與語音校準。原稿裡的數字、日期、網址、代碼、引文用 regex 驗證，大部分評分不需要 LLM 評審。
+- **對照實驗**：每個案例都跑「有 skill」與「沒有 skill」兩組。最近一次：平均分數 **0.981 對 0.895**，44 個案例中 skill 領先 21、持平 20、落後 3（38 / 44 全過，`skill-fired` 88 / 88），with-arm 成本 **$0.216／run**。同樣的 40 個案例，v2.0.0 是 0.994，這版是 0.983。跑完後 `SKILL.md` 又刪了一個可能拖累分數的子句，還沒重測。
 - **事實比對**：`python3 scripts/check.py --source 原稿.md 完稿.md` 列出改寫後遺失或新增的事實（會正規化 AI 追蹤參數，支援民國年／ISO／斜線日期、帶連字號代碼與負號；Markdown 骨架變動僅作提示），離線執行，不呼叫 API；`check.py` 另檢查 446 個常見簡體字、高把握簡轉繁錯字與台灣異體字形，以及中文裡的半形標點；支援 `--respect-quotes`（略過「」『』引號內檢查）與 `--json`（CI／編輯器整合）。介紹頁亦內建純瀏覽器執行的[線上離線檢查器](https://zh-tw-humanizer.oilygold.workers.dev/#checker)（資料同步自 `SKILL.md`）。
 - **模式提示**：`python3 scripts/check.py --patterns 完稿.md`（也支援 stdin 與搭配 `--source`）列出各模式「注意詞」的命中與模式編號（另含「不是…而是…」「賦能／深耕」「首先…其次…」等規則式提示），並標出連續短句、句長或段落長度過於平均、以及冒號密度過高的地方。只提示、不影響結果；詞表直接讀自 `SKILL.md`。
 - **用語掃描的範圍**：大陸用語表標了語境的 38 個詞（程序、質量、水平、通過、地鐵、酒店、菠蘿、土豆、代碼、登錄、運行、調用、項目、支持、雪糕、紙巾、本科、內核、進程、字體、鏡像、接口、刷新、構建、組件、依賴、響應、協議、併發、指針、棧、隊列、遍歷、校驗、大模型、推理、閾值、埋點）機器分不出語境，`check.py` 不掃（文中出現時會在 stderr 列出略過的詞），要自己判斷。詞與詞重疊時只報最左邊、最長的那個（視頻通話不會再多報一個視頻）。
 
-逐案數字和已知弱點（`embed-commit-pr` 與 `reply-known` 各失一輪），都寫在 [BENCHMARK.md](BENCHMARK.md)。每案每組跑兩次，只測預設模型。
+逐案數字和已知弱點（`voice-calibration`、`shop-promo`、`blog-travel` 輸給對照組，有三案各一輪多寫了原稿沒有的細節），都寫在 [BENCHMARK.md](BENCHMARK.md)。每案每組跑兩次，只測預設模型。
 
 ## 涵蓋內容
 
@@ -144,7 +144,7 @@ Humanize the prose in docs/launch-post.md
 
 ```bash
 python3 scripts/check.py 完稿.md                               # 檢查破折號、大陸用語、簡體字、錯字、隱形字元、半形標點
-python3 scripts/check.py --source 原稿.md 完稿.md               # 加上事實比對（數字、日期、版本、代碼、引文、網址）
+python3 scripts/check.py --source 原稿.md 完稿.md               # 加上事實比對（數字、日期、版本、代碼、引文、網址），並提示單位、否定、上下限與保留語氣的變動
 python3 scripts/check.py --patterns 完稿.md                     # 列出模式注意詞與節奏／冒號密度提示（不影響 exit code）
 python3 scripts/check.py --respect-quotes --json 完稿.md        # 略過「」『』引號內檢查，並以 JSON 輸出
 python3 scripts/check.py --self-test                            # 執行內建測試
