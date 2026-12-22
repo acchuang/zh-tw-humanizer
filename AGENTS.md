@@ -30,7 +30,7 @@ python3 scripts/check.py --self-test            # checker's own tests
 python3 scripts/check.py <draft.md>             # exit 1 if mechanical breaks remain
 python3 scripts/check.py --patterns <draft.md>   # advisory: lists hits on each pattern's 注意詞 (read from SKILL.md) plus rhythm notes, never changes exit code
 python3 scripts/check.py --source <orig.md> <draft.md>  # also diff facts (lost / invented numbers, dates, URLs, quotes); unit, bound, negation and hedge changes print as hints and never change the exit code
-claude plugin eval . --runs 2 --no-publish --trust-plugin -j 6  # skill behaviour, ~$18 per full pass (--runs 1 is ~$8, noisier)
+claude plugin eval . --runs 2 --no-publish --trust-plugin -j 6  # skill behaviour, ~$24 per full pass on 44 cases (--runs 1 costs about half, noisier)
 ```
 
 Note that `skill-fired` (`arm: with-only`) is unscored in `claude plugin eval` (`scored: false`), so benchmark summaries must inspect and report any case with `skill-fired` failures separately instead of treating `score: 1.00` as proof the skill triggered.

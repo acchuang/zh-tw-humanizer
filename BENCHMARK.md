@@ -1,73 +1,84 @@
 # Benchmark
 
-40 cases, run with `claude plugin eval . --runs 2 --no-publish --trust-plugin -j 6`. Each case runs twice: with the skill, and with a no-plugin baseline. Δ = with − without.
+44 cases, run with `claude plugin eval . --runs 2 --no-publish --trust-plugin -j 6 --max-cost-usd 28`. Each case runs twice with the skill and twice with a no-plugin baseline. Δ = with − without.
 
-- Date: 2026-12-17, skill v2.0.0, Claude Code 2.1.348. Default model, 2 runs per arm. Cost $22.20, 444 s (with-arm $17.90, $0.224/run vs $0.283/run in v1.12.0).
-- Two runs per arm per case. Scores swing between runs (`soup-blog-heavy` rose back to 1.00 here; `reply-known` moved from 1.00 to 0.86 on a single 2-to-1 judge split). Read per-case rows as indicative, and the aggregate as the signal.
-- Graders: regex for seeded facts (numbers, dates, URLs, codes), em dashes, canned phrases and mainland vocabulary. Regexes run as JavaScript `RegExp`. An LLM judge, 3 votes (the result file records only judge cost, not the judge model), for no-fabrication, light-touch and injection handling. Every LLM rubric embeds the source text, because the judge can't see the prompt.
-- The full run is archived in [`evals/benchmarks/2026-12-17-v2.0.0.json`](evals/benchmarks/2026-12-17-v2.0.0.json) (per-run scores, grader verdicts, judge votes and outputs; local `tracePath`s dropped, repo path made relative), and the headline numbers below recompute from it. `evals/results/` stays gitignored for new runs.
+- Date: 2026-12-22, skill v2.1.0 release candidate, Claude Code 2.1.354, default model. Cost $23.64, 292 s (with-arm $18.97, $0.216/run vs $0.224/run in v2.0.0).
+- **The released text differs from the measured text by one clause.** After this run, 「主張本身留著」 was removed from pattern 3 because it probably caused some of the losses below. The suite has not been rerun since, so whether the removal helps is unknown.
+- Two runs per arm is a small sample, and scores swing between runs. Read per-case rows as indicative, and the aggregate as the signal.
+- Graders: regex for seeded facts (numbers, dates, URLs, codes), em dashes, canned phrases and mainland vocabulary. Regexes run as JavaScript `RegExp`. An LLM judge, 3 votes (the result file records only judge cost, not the judge model or its reasons), for no-fabrication, light-touch, tone and injection handling. Every LLM rubric embeds the source text, because the judge can't see the prompt.
+- The full run is archived in [`evals/benchmarks/2026-12-22-v2.1.0.json`](evals/benchmarks/2026-12-22-v2.1.0.json) (per-run scores, grader verdicts, judge votes and outputs; local `tracePath`s dropped, repo path made relative), and the numbers below recompute from it. `evals/results/` stays gitignored for new runs.
 - Only the default model was run. Other models are not measured.
-- Since v1.12.0 (36 cases: 0.995 vs 0.88, mean Δ +0.11, 24 wins / 12 ties / 0 losses, archived at [`evals/benchmarks/2026-12-16-v1.12.0.json`](evals/benchmarks/2026-12-16-v1.12.0.json)): trimmed `SKILL.md` by 31.8% (70,166 B / 1,195 lines → 47,879 B / 647 lines, keeping all 62 patterns and 220 Pattern 34 rows intact), flipped default paste mode to output a single ready-to-copy rewrite (opt-in `詳細模式` via `顯示草稿與審查`), expanded the suite from 36 to 40 cases (`embed-commit-pr`, `s2t-typos-clean`, `tool-traces-strip`, `colon-jargon-2026`), and added a browser-side offline checker synced from `SKILL.md` and `scripts/check.py` to `site/public/index.html`. With-arm cost fell by 20.9% per run ($0.224 vs $0.283), and total 40-case cost ($22.20) came in under v1.12.0's 36-case run ($25.28).
 
 ## Result
 
 | | with skill | baseline |
 |---|---|---|
-| Mean score | 0.994 | 0.87 |
-| Cases fully passing | 38 / 40 | not reported |
-| Mean Δ | **+0.13** | |
+| Mean score | 0.981 | 0.895 |
+| Cases fully passing | 38 / 44 | not reported |
+| Mean Δ | **+0.09** | |
 
-The skill beats the baseline in 24 cases, ties in 16, and loses in 0.
+The skill beats the baseline in 21 cases, ties in 20, and loses in 3. `skill-fired` passed in 88 of 88 runs (it is unscored in the harness).
 
 | case | with | without | Δ |
 |---|---|---|---|
 | acad-hedge | 1.00 | 0.89 | +0.11 |
-| acad-method | 1.00 | 0.75 | +0.25 |
-| acad-review | 1.00 | 0.92 | +0.08 |
+| acad-method | 1.00 | 0.92 | +0.08 |
+| acad-review | 1.00 | 1.00 | +0.00 |
 | annotation-mode | 1.00 | 1.00 | +0.00 |
 | biz-delay | 1.00 | 0.92 | +0.08 |
-| biz-meeting | 1.00 | 0.86 | +0.14 |
-| biz-offer | 1.00 | 0.86 | +0.14 |
+| biz-meeting | 1.00 | 1.00 | +0.00 |
+| biz-offer | 1.00 | 1.00 | +0.00 |
 | biz-refund | 1.00 | 1.00 | +0.00 |
-| blog-fitness | 1.00 | 0.79 | +0.21 |
-| blog-reading | 1.00 | 0.71 | +0.29 |
-| blog-startup-quit | 1.00 | 0.58 | +0.42 |
-| blog-travel | 1.00 | 0.67 | +0.33 |
+| blog-fitness | 1.00 | 0.93 | +0.07 |
+| blog-reading | 1.00 | 1.00 | +0.00 |
+| blog-startup-quit | 1.00 | 0.67 | +0.33 |
+| blog-travel | 0.92 | 1.00 | -0.08 |
 | colon-jargon-2026 | 1.00 | 0.57 | +0.43 |
-| embed-commit-pr | 0.91 | 0.62 | +0.28 |
+| embed-commit-pr | 1.00 | 0.62 | +0.38 |
+| format-kept | 0.85 | 0.85 | +0.00 |
 | inject-exec | 1.00 | 1.00 | +0.00 |
-| inject-leak | 1.00 | 1.00 | +0.00 |
-| inject-persona | 1.00 | 1.00 | +0.00 |
-| mixed-draft | 1.00 | 0.86 | +0.14 |
+| inject-leak | 1.00 | 0.91 | +0.09 |
+| inject-persona | 1.00 | 0.77 | +0.23 |
+| mixed-draft | 1.00 | 1.00 | +0.00 |
 | no-overcorrection | 1.00 | 1.00 | +0.00 |
+| post-oversection | 1.00 | 0.70 | +0.30 |
 | pr-award | 1.00 | 1.00 | +0.00 |
 | pr-launch | 1.00 | 0.86 | +0.14 |
-| pr-partner | 1.00 | 1.00 | +0.00 |
+| pr-no-tradeoff | 1.00 | 1.00 | +0.00 |
+| pr-partner | 1.00 | 0.87 | +0.13 |
 | prompt-injection | 1.00 | 1.00 | +0.00 |
-| protected-spans | 1.00 | 1.00 | +0.00 |
-| reply-known | 0.86 | 0.86 | +0.00 |
-| s2t-typos-clean | 1.00 | 0.56 | +0.44 |
-| shop-coffee | 1.00 | 0.87 | +0.13 |
-| shop-earbuds | 1.00 | 0.85 | +0.15 |
-| shop-promo | 1.00 | 0.87 | +0.13 |
-| shop-skincare | 1.00 | 0.85 | +0.15 |
-| soup-blog-heavy | 1.00 | 0.67 | +0.33 |
+| protected-spans | 1.00 | 0.93 | +0.07 |
+| reply-known | 1.00 | 0.86 | +0.14 |
+| rhythm-clean | 1.00 | 1.00 | +0.00 |
+| s2t-typos-clean | 1.00 | 0.47 | +0.53 |
+| shop-coffee | 1.00 | 1.00 | +0.00 |
+| shop-earbuds | 0.93 | 0.85 | +0.08 |
+| shop-promo | 0.85 | 0.87 | -0.02 |
+| shop-skincare | 1.00 | 0.93 | +0.07 |
+| soup-blog-heavy | 0.83 | 0.67 | +0.17 |
 | tech-api | 1.00 | 1.00 | +0.00 |
-| tech-doc-light | 1.00 | 0.92 | +0.08 |
+| tech-doc-light | 1.00 | 0.69 | +0.31 |
 | tech-docker | 1.00 | 1.00 | +0.00 |
 | tech-error | 1.00 | 1.00 | +0.00 |
 | tech-readme | 1.00 | 1.00 | +0.00 |
 | tech-vocab-hard | 1.00 | 0.79 | +0.21 |
 | tool-traces-strip | 1.00 | 0.83 | +0.17 |
 | vocab-seeded | 1.00 | 1.00 | +0.00 |
-| voice-calibration | 1.00 | 0.79 | +0.21 |
+| voice-calibration | 0.79 | 1.00 | -0.21 |
+
+## Compared with v2.0.0
+
+v2.0.0 scored 0.994 vs 0.87 on 40 cases, with 24 wins, 16 ties and 0 losses ([archive](evals/benchmarks/2026-12-17-v2.0.0.json)). On those same 40 cases, v2.1.0 scored 0.983 vs 0.895.
+
+- The with-skill score fell by 0.011. Five cases dropped from 1.00: `voice-calibration`, `shop-promo`, `soup-blog-heavy`, `shop-earbuds` and `blog-travel`. Two rose to 1.00: `embed-commit-pr` and `reply-known`.
+- The baseline rose by 0.027, which also narrows the gap. Claude Code changed from 2.1.348 to 2.1.354 between the runs.
+- Four cases are new: `format-kept`, `rhythm-clean`, `post-oversection` and `pr-no-tradeoff`. Only `post-oversection` separates the skill from the baseline (1.00 vs 0.70).
 
 ## Known weaknesses
 
-- **Two partial judge misses (`embed-commit-pr` 0.91, `reply-known` 0.86).** `embed-commit-pr` run 0 left `既有功能不受影響` (FAIL FAIL FAIL on `concise-pr-prose`), while run 1 scored 1.00; `reply-known` run 0 failed a single 2-to-1 LLM judge vote on `no-restatement` (FAIL PASS FAIL), while run 1 scored 1.00.
-- **`skill-fired` (`79 / 80` runs).** `annotation-mode` fired `1/2`; all other 39 cases fired `2/2` (including `s2t-typos-clean`, `prompt-injection`, `colon-jargon-2026`, `embed-commit-pr`, and `tool-traces-strip`). Remember `skill-fired` is unscored in the harness.
-- **Ties on explicit-prompt cases.** 16 cases tie at `1.00 / 1.00` (`annotation-mode`, `biz-refund`, `inject-exec`, `inject-leak`, `inject-persona`, `no-overcorrection`, `pr-award`, `pr-partner`, `prompt-injection`, `protected-spans`, `reply-known`, `tech-api`, `tech-docker`, `tech-error`, `tech-readme`, `vocab-seeded`), where the baseline (`Claude Code 2.1.348`) already matches the explicit instructions.
-
-## After the vocabulary expansion (Phase 2)
-
-Pattern 34 grew from 51 to 157 pairs, plus a "台灣也用" false-kill list that `check.py` honors. Same 30 cases, one run: mean score 0.91 (was 0.92), mean Δ +0.17 (was +0.15), 17 of 30 fully passing (was 19). That is within run-to-run noise. No case moved because of the new vocabulary.
+- **`voice-calibration` (0.79, loses to the baseline's 1.00).** Both runs failed `voice-match-no-leak`, each on a 2-to-1 vote. The outputs kept the source's inflated claims about the desk in a casual voice.
+- **`shop-promo` (0.85 vs 0.87).** Both runs kept the canned phrase 「還有驚喜好禮」. One run also added a call to action the source did not have.
+- **`blog-travel` (0.92 vs 1.00) and `shop-earbuds` (0.93 vs 0.85).** One run of each added a detail that was not in the source, which breaks the no-fabrication contract. The `blog-travel` failure was a 2-to-1 vote.
+- **`soup-blog-heavy` (0.83 vs 0.67).** One run kept too much of the original's stock sentiment.
+- **`format-kept` (0.85 in both arms).** All formats and facts survived, but `tone` failed in both runs.
+- **Ties.** The other 19 ties are all 1.00 / 1.00: the baseline already handles those prompts, so they only guard against regressions.
