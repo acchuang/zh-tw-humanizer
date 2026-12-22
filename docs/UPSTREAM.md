@@ -1,18 +1,22 @@
 # Upstream watch
 
-Projects this skill tracks for ideas. Review monthly by hand, record each decision here, and bump `metadata.upstream-reviewed` in `SKILL.md`. Last review: 2026-12-16.
+Projects this skill tracks for ideas. Review monthly by hand, record each decision here, and bump `metadata.upstream-reviewed` in `SKILL.md`. Last review: 2026-12-22.
 
 ## Watched
 
 | Project | Looked at | Notes |
 |---|---|---|
 | `humanizer-zh-next` 2.1.0 | Full `SKILL.md` | Source of most items below (no new release since 2026-10-15) |
-| `blader/humanizer` 5.0.0 | Release notes & README | Dec 2026: restored strict protection hierarchy at top; flipped default paste mode to single finished rewrite |
+| `blader/humanizer` 5.0.2 | Release notes & README | Dec 2026: restored strict protection hierarchy at top; flipped default paste mode to single finished rewrite |
 | `Aboudjem/humanizer-skill` | README only | Local score, voice presets, sentence-rhythm signals |
-| `conorbronsdon/avoid-ai-writing` 3.39 | README & release notes | Tiered tables, 74 patterns, pre-commit gates, Liang 2023 citation |
+| `conorbronsdon/avoid-ai-writing` 3.42 | README & release notes | Tiered tables, 74 patterns, pre-commit gates, Liang 2023 citation |
 | `slivenred/humanizer-zh-TW-Pro` | README & summary | Semantic fidelity, voice-sample isolation, SEO keywords, tech exemptions |
 | `Raymondhou0917/speak-human-tw` | README & summary | 38 patterns, half-width punctuation, literary personification |
-| `kevintsai1202/Humanizer-zh-TW`, `yelban/humanizer.TW`, `ZeddYu/humanizer_zh` | READMEs | Tracked zh-TW / zh peers |
+| `larashero3-dotcom/lieflat-less-ai-tone` | README & parts of `SKILL.md` | CC BY-NC 4.0: findings only, no text copied. Its numbers are self-reported, from long-form Simplified Chinese |
+| `stantheman0128/humanizer-zh-tw-stan` | File list & `SKILL.md` headings | CC BY-SA 4.0: ideas only, no text copied |
+| `baibanbao/qu-ai-wei` | README | zh peer |
+| Wikipedia "Signs of AI writing" (en, and zh oldid 96170373) | Recent revisions | Reference list of tells |
+| `kevintsai1202/Humanizer-zh-TW` (commit `51d4c48`), `yelban/humanizer.TW`, `ZeddYu/humanizer_zh` | READMEs | Tracked zh-TW / zh peers |
 
 ## Adopted (1.9.0)
 
@@ -67,6 +71,16 @@ Projects this skill tracks for ideas. Review monthly by hand, record each decisi
 | 4 new discriminating eval cases (`embed-commit-pr`, `s2t-typos-clean`, `tool-traces-strip`, `colon-jargon-2026`; total 40) | `evals/` |
 | Offline browser mechanical checker on landing page synced from `SKILL.md` & `scripts/check.py` | `site/public/index.html`, `scripts/sync_site_checker.py`, `scripts/validate_repo.py` |
 
+## Adopted (2.1.0)
+
+| Idea | Where it landed |
+|---|---|
+| Even sentence length is a hint, never a reason to edit by itself | `SKILL.md` §流程, PERSONALITY; eval `rhythm-clean` |
+| Trade-off-free promises, connectives in every sentence, three sentences on one template, colon reveals, a subheading per paragraph in short posts, false familiarity, pre-emptive "not equivalent to" | Patterns 3, 18, 25, 27, 42, 49, 62; evals `post-oversection`, `pr-no-tradeoff` |
+| Re-read the skill when context compaction has dropped its rules | `SKILL.md` (top) |
+| Hints when units, quantities, bounds, approximations, negation or hedges change between source and draft | `scripts/check.py --source` |
+| CI fails when the site checker drifts from `SKILL.md` | `.github/workflows/check.yml` |
+
 ## Rejected
 
 | Idea | Why |
@@ -76,6 +90,7 @@ Projects this skill tracks for ideas. Review monthly by hand, record each decisi
 | Simplified-Chinese idioms | Breaks the Taiwanese-Mandarin-only contract |
 | blader/humanizer 4.0.0: allow adding facts | Breaks our no-invention rule (保護清單 > 不捏造) |
 | Single 0–100 "AI-tell" score (Aboudjem/humanizer-skill) | Invites gaming the number instead of reading the hits; `check.py` stays per-hit and advisory |
+| Blanket bans on 賦能, 閉環 or 首先／其次 | Legitimate uses exist; the current entries already carry context rules |
 | Voice presets (Aboudjem/humanizer-skill) | Overlaps 語音校準 |
 | Interactive list-before-edit as default (`speak-human-tw`) | Keep one-shot rewrite default; annotation mode covers list-only review |
 
