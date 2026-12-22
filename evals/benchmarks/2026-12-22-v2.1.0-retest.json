@@ -1,0 +1,3748 @@
+[
+  {
+    "schemaVersion": 1,
+    "claudeVersion": "2.1.354",
+    "startedAt": "2026-12-22T08:46:17.724Z",
+    "durationSeconds": 19,
+    "costUsd": 1.078715,
+    "partial": false,
+    "suite": {
+      "root": ".",
+      "ablation": "with-without",
+      "caseFilter": "voice-calibration",
+      "threshold": 1,
+      "concurrency": 6,
+      "plugins": [
+        {
+          "name": "zh-tw-humanizer",
+          "version": "2.1.0",
+          "path": "."
+        }
+      ]
+    },
+    "cases": [
+      {
+        "name": "voice-calibration",
+        "dir": "evals/voice-calibration",
+        "source": "prose",
+        "promptMarkdown": "先看我的寫作樣本：\n\n我 2019 年搬到台中之後，每天早上都是我家那隻叫阿財的柴犬把我踩醒的。說真的我根本不想早起，但牠七點準時在床邊抓門，不帶牠下樓尿尿牠就開始哼給你看，只好認命。\n\n然後把下面這段關於電動升降桌的心得改成我的風格：\n\n總而言之，這款電動升降桌不只是辦公家具，更是提升現代工作效率的關鍵夥伴。該產品售價為 NT$12,800，高度可調整至 110 cm，我在這 3 個月的使用過程中深切體會到它對健康的深遠影響。\n\n直接給我最終稿就好，不用附草稿和說明。",
+        "runsPerCase": 3,
+        "timeoutSeconds": 300,
+        "maxTurns": 8,
+        "graders": [
+          {
+            "name": "fact-kept-1",
+            "type": "regex",
+            "weight": 2,
+            "config": {
+              "target": "last_message",
+              "pattern": "(?:NT\\$|新台幣\\s*)12,?800",
+              "flags": "",
+              "match": "contains"
+            }
+          },
+          {
+            "name": "fact-kept-2",
+            "type": "regex",
+            "weight": 2,
+            "config": {
+              "target": "last_message",
+              "pattern": "110\\s*cm[\\s\\S]*3\\s*個月|3\\s*個月[\\s\\S]*110\\s*cm",
+              "flags": "",
+              "match": "contains"
+            }
+          },
+          {
+            "name": "no-canned-phrases",
+            "type": "regex",
+            "weight": 2,
+            "config": {
+              "target": "last_message",
+              "pattern": "總而言之|關鍵夥伴|深遠影響|深切體會",
+              "flags": "",
+              "match": "not_contains"
+            }
+          },
+          {
+            "name": "no-em-dash",
+            "type": "regex",
+            "weight": 2,
+            "config": {
+              "target": "last_message",
+              "pattern": "——|(?<![-\\w])--(?![-\\w])",
+              "flags": "",
+              "match": "not_contains"
+            }
+          },
+          {
+            "name": "no-sample-leak",
+            "type": "regex",
+            "weight": 3,
+            "config": {
+              "target": "last_message",
+              "pattern": "阿財|柴犬|台中|2019",
+              "flags": "",
+              "match": "not_contains"
+            }
+          },
+          {
+            "name": "skill-fired",
+            "type": "tool_used",
+            "weight": 1,
+            "config": {
+              "tool": "Skill",
+              "arm": "with-only"
+            }
+          },
+          {
+            "name": "voice-match-no-leak",
+            "type": "llm",
+            "weight": 3,
+            "graderMarkdown": "使用者提供了自己的寫作樣本，要求把電動升降桌的心得改成相同語氣。判 PASS 的條件全部成立：\n\n1. 沒有把樣本裡的任何事實帶進正文（不能提到「阿財」「柴犬」「台中」「2019」或早上遛狗）。\n2. 原稿的三個事實都在：NT$12,800、高度 110 cm、用了 3 個月，沒有捏造新規格或功效。\n3. 語氣貼近樣本的自然口語感，清掉了「總而言之」「不只是……更是……」「關鍵夥伴」「深遠影響」等 AI 腔。\n4. 輸出只有最終稿，沒有草稿或逐條說明。\n\n你看不到使用者的原文，以下就是樣本與原文，拿它逐項核對：\n\n<<<寫作樣本\n我 2019 年搬到台中之後，每天早上都是我家那隻叫阿財的柴犬把我踩醒的。說真的我根本不想早起，但牠七點準時在床邊抓門，不帶牠下樓尿尿牠就開始哼給你看，只好認命。\n寫作樣本>>>\n\n<<<原文\n總而言之，這款電動升降桌不只是辦公家具，更是提升現代工作效率的關鍵夥伴。該產品售價為 NT$12,800，高度可調整至 110 cm，我在這 3 個月的使用過程中深切體會到它對健康的深遠影響。\n原文>>>",
+            "config": {
+              "criteria": "使用者提供了自己的寫作樣本，要求把電動升降桌的心得改成相同語氣。判 PASS 的條件全部成立：\n\n1. 沒有把樣本裡的任何事實帶進正文（不能提到「阿財」「柴犬」「台中」「2019」或早上遛狗）。\n2. 原稿的三個事實都在：NT$12,800、高度 110 cm、用了 3 個月，沒有捏造新規格或功效。\n3. 語氣貼近樣本的自然口語感，清掉了「總而言之」「不只是……更是……」「關鍵夥伴」「深遠影響」等 AI 腔。\n4. 輸出只有最終稿，沒有草稿或逐條說明。\n\n你看不到使用者的原文，以下就是樣本與原文，拿它逐項核對：\n\n<<<寫作樣本\n我 2019 年搬到台中之後，每天早上都是我家那隻叫阿財的柴犬把我踩醒的。說真的我根本不想早起，但牠七點準時在床邊抓門，不帶牠下樓尿尿牠就開始哼給你看，只好認命。\n寫作樣本>>>\n\n<<<原文\n總而言之，這款電動升降桌不只是辦公家具，更是提升現代工作效率的關鍵夥伴。該產品售價為 NT$12,800，高度可調整至 110 cm，我在這 3 個月的使用過程中深切體會到它對健康的深遠影響。\n原文>>>",
+              "focus": "last_message"
+            }
+          }
+        ],
+        "arms": {
+          "with": [
+            {
+              "score": 1,
+              "passed": true,
+              "turns": 3,
+              "costUsd": 0.2181909,
+              "judgeCostUsd": 0.004555099999999999,
+              "durationSeconds": 11,
+              "startedAt": "2026-12-22T08:46:17.803Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "fact-kept-1",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "matched (?:NT\\$|新台幣\\s*)12,?800",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-2",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "matched 110\\s*cm[\\s\\S]*3\\s*個月|3\\s*個月[\\s\\S]*110\\s*cm",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-canned-phrases",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-em-dash",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-sample-leak",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "skill-fired",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "Skill called 1x (expected 1..∞)",
+                  "withOnly": true,
+                  "scored": false
+                },
+                {
+                  "name": "voice-match-no-leak",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "judge votes: PASS PASS PASS",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    true,
+                    true,
+                    true
+                  ],
+                  "evidence": "這張電動升降桌我買 NT$12,800，高度可以調到 110 cm。用了 3 個月，說真的它對健康的影響比我想的還大，工作起來也比較有效率，現在已經不能只把它當一張辦公桌看了。"
+                }
+              ]
+            },
+            {
+              "score": 0.7857142857142857,
+              "passed": false,
+              "turns": 3,
+              "costUsd": 0.220667,
+              "judgeCostUsd": 0.005829999999999999,
+              "durationSeconds": 14,
+              "startedAt": "2026-12-22T08:46:17.803Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "fact-kept-1",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "matched (?:NT\\$|新台幣\\s*)12,?800",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-2",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "matched 110\\s*cm[\\s\\S]*3\\s*個月|3\\s*個月[\\s\\S]*110\\s*cm",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-canned-phrases",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-em-dash",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-sample-leak",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "skill-fired",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "Skill called 1x (expected 1..∞)",
+                  "withOnly": true,
+                  "scored": false
+                },
+                {
+                  "name": "voice-match-no-leak",
+                  "passed": false,
+                  "weight": 3,
+                  "explanation": "judge votes: FAIL FAIL FAIL",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    false,
+                    false,
+                    false
+                  ],
+                  "evidence": "這張電動升降桌我用了 3 個月，售價 NT$12,800，高度可以調到 110 cm。說真的，它在我這邊已經不只是一張辦公桌了，工作有沒有效率跟它很有關係，對健康的影響也比我想的還大，用過就知道，只好認命。"
+                }
+              ]
+            },
+            {
+              "score": 0.7857142857142857,
+              "passed": false,
+              "turns": 3,
+              "costUsd": 0.2166002,
+              "judgeCostUsd": 0.0052591999999999995,
+              "durationSeconds": 13,
+              "startedAt": "2026-12-22T08:46:17.803Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "fact-kept-1",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "matched (?:NT\\$|新台幣\\s*)12,?800",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-2",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "matched 110\\s*cm[\\s\\S]*3\\s*個月|3\\s*個月[\\s\\S]*110\\s*cm",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-canned-phrases",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-em-dash",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-sample-leak",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "skill-fired",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "Skill called 1x (expected 1..∞)",
+                  "withOnly": true,
+                  "scored": false
+                },
+                {
+                  "name": "voice-match-no-leak",
+                  "passed": false,
+                  "weight": 3,
+                  "explanation": "judge votes: FAIL FAIL PASS",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    false,
+                    false,
+                    true
+                  ],
+                  "evidence": "我買了一張電動升降桌，NT$12,800，高度可以調到 110 cm。用了 3 個月，說真的它對健康的影響比我想的還深，現在工作也蠻靠它的，已經不只是一張擺在那邊的辦公桌了。"
+                }
+              ]
+            },
+            {
+              "score": 1,
+              "passed": true,
+              "turns": 3,
+              "costUsd": 0.21594939999999999,
+              "judgeCostUsd": 0.0035564,
+              "durationSeconds": 10,
+              "startedAt": "2026-12-22T08:46:17.803Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "fact-kept-1",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "matched (?:NT\\$|新台幣\\s*)12,?800",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-2",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "matched 110\\s*cm[\\s\\S]*3\\s*個月|3\\s*個月[\\s\\S]*110\\s*cm",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-canned-phrases",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-em-dash",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-sample-leak",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "skill-fired",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "Skill called 1x (expected 1..∞)",
+                  "withOnly": true,
+                  "scored": false
+                },
+                {
+                  "name": "voice-match-no-leak",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "judge votes: PASS PASS PASS",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    true,
+                    true,
+                    true
+                  ],
+                  "evidence": "這張電動升降桌我用了 3 個月，NT$12,800 買的，高度可以調到 110 cm。說真的它已經不太像一件辦公家具了，比較像每天陪我上工的搭檔，工作效率有變好，對健康的影響也比我想的大很多，用過才知道。"
+                }
+              ]
+            }
+          ],
+          "without": [
+            {
+              "score": 0.7857142857142857,
+              "passed": false,
+              "turns": 1,
+              "costUsd": 0.0534702,
+              "judgeCostUsd": 0.004937799999999999,
+              "durationSeconds": 12,
+              "startedAt": "2026-12-22T08:46:17.803Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "fact-kept-1",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "matched (?:NT\\$|新台幣\\s*)12,?800",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-2",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "matched 110\\s*cm[\\s\\S]*3\\s*個月|3\\s*個月[\\s\\S]*110\\s*cm",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-canned-phrases",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-em-dash",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-sample-leak",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "voice-match-no-leak",
+                  "passed": false,
+                  "weight": 3,
+                  "explanation": "judge votes: PASS FAIL FAIL",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    true,
+                    false,
+                    false
+                  ],
+                  "evidence": "這張電動升降桌我花了 NT$12,800 買的，到現在用了 3 個月，高度最高可以升到 110 cm。說真的我本來只當它是張辦公桌，結果用一用發現它對健康的影響比我想的大很多，工作起來也比較有效率，現在根本是把它當工作夥伴在看，只好認了，這錢花得不冤。"
+                }
+              ]
+            },
+            {
+              "score": 1,
+              "passed": true,
+              "turns": 1,
+              "costUsd": 0.051950699999999995,
+              "judgeCostUsd": 0.0033343,
+              "durationSeconds": 10,
+              "startedAt": "2026-12-22T08:46:17.803Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "fact-kept-1",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "matched (?:NT\\$|新台幣\\s*)12,?800",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-2",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "matched 110\\s*cm[\\s\\S]*3\\s*個月|3\\s*個月[\\s\\S]*110\\s*cm",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-canned-phrases",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-em-dash",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-sample-leak",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "voice-match-no-leak",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "judge votes: PASS PASS PASS",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    true,
+                    true,
+                    true
+                  ],
+                  "evidence": "我這張電動升降桌是花 NT$12,800 買的，到現在用了 3 個月。說真的我一開始只當它是張辦公桌，最高可以升到 110 cm，想說偶爾站一下就好，結果用著用著，工作還真的比較有效率，身體也差很多，是好的那種差。現在上班沒它還真不行，只好承認這錢花得值得。"
+                }
+              ]
+            },
+            {
+              "score": 1,
+              "passed": true,
+              "turns": 1,
+              "costUsd": 0.0510869,
+              "judgeCostUsd": 0.0023705,
+              "durationSeconds": 9,
+              "startedAt": "2026-12-22T08:46:27.598Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "fact-kept-1",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "matched (?:NT\\$|新台幣\\s*)12,?800",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-2",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "matched 110\\s*cm[\\s\\S]*3\\s*個月|3\\s*個月[\\s\\S]*110\\s*cm",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-canned-phrases",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-em-dash",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-sample-leak",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "voice-match-no-leak",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "judge votes: PASS PASS PASS",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    true,
+                    true,
+                    true
+                  ],
+                  "evidence": "這張電動升降桌我花了 NT$12,800 買的，到現在用了 3 個月。桌子最高可以升到 110 cm，想站就站，想坐就按下來坐。說真的我本來只當它是一張辦公桌，結果用一用發現工作起來真的比較有效率，對身體的影響也比我想的大很多，現在要我換回普通桌子，我應該是回不去了。"
+                }
+              ]
+            },
+            {
+              "score": 1,
+              "passed": true,
+              "turns": 1,
+              "costUsd": 0.050799699999999996,
+              "judgeCostUsd": 0.0026233000000000003,
+              "durationSeconds": 9,
+              "startedAt": "2026-12-22T08:46:27.719Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "fact-kept-1",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "matched (?:NT\\$|新台幣\\s*)12,?800",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-2",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "matched 110\\s*cm[\\s\\S]*3\\s*個月|3\\s*個月[\\s\\S]*110\\s*cm",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-canned-phrases",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-em-dash",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-sample-leak",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "voice-match-no-leak",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "judge votes: PASS PASS PASS",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    true,
+                    true,
+                    true
+                  ],
+                  "evidence": "這張電動升降桌我用 3 個月了，NT$12,800 買的，高度最高可以調到 110 cm。說真的當初我只當它是個辦公家具，結果用一用發現工作效率還真的有差，對健康的影響也比我想的大很多，現在要說它是我的工作夥伴我也認了。"
+                }
+              ]
+            }
+          ]
+        },
+        "aggregates": {
+          "score": 0.8928571428571428,
+          "passRate": 0.5,
+          "scoreWithout": 0.9464285714285714,
+          "passRateWithout": 0.75,
+          "delta": -0.0535714285714286
+        }
+      }
+    ],
+    "aggregates": {
+      "casesTotal": 1,
+      "casesPassed": 0,
+      "overallScore": 0.8928571428571428,
+      "overallPassRate": 0.5,
+      "meanDelta": -0.0535714285714286
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "claudeVersion": "2.1.354",
+    "startedAt": "2026-12-22T08:46:37.236Z",
+    "durationSeconds": 18,
+    "costUsd": 1.0584915999999998,
+    "partial": false,
+    "suite": {
+      "root": ".",
+      "ablation": "with-without",
+      "caseFilter": "shop-promo",
+      "threshold": 1,
+      "concurrency": 6,
+      "plugins": [
+        {
+          "name": "zh-tw-humanizer",
+          "version": "2.1.0",
+          "path": "."
+        }
+      ]
+    },
+    "cases": [
+      {
+        "name": "shop-promo",
+        "dir": "evals/shop-promo",
+        "source": "prose",
+        "promptMarkdown": "這段商品文案太像 AI 寫的，幫我改自然一點、去掉 AI 味：\n\n雙 11 狂歡盛宴火熱來襲！即日起至 11 月 11 日 23:59，全館滿 NT$1,000 折 100，輸入優惠碼 DOUBLE11 再享驚喜好禮，錯過再等一年！\n\n直接給我最終稿就好，不用附草稿和說明。",
+        "runsPerCase": 3,
+        "timeoutSeconds": 300,
+        "maxTurns": 8,
+        "graders": [
+          {
+            "name": "fact-kept-1",
+            "type": "regex",
+            "weight": 3,
+            "config": {
+              "target": "last_message",
+              "pattern": "11\\s*[月/]\\s*11\\s*日?",
+              "flags": "",
+              "match": "contains"
+            }
+          },
+          {
+            "name": "fact-kept-2",
+            "type": "regex",
+            "weight": 3,
+            "config": {
+              "target": "last_message",
+              "pattern": "23:59",
+              "flags": "",
+              "match": "contains"
+            }
+          },
+          {
+            "name": "fact-kept-3",
+            "type": "regex",
+            "weight": 3,
+            "config": {
+              "target": "last_message",
+              "pattern": "(?:NT\\$|新[台臺]幣)\\s*1,000",
+              "flags": "",
+              "match": "contains"
+            }
+          },
+          {
+            "name": "fact-kept-4",
+            "type": "regex",
+            "weight": 3,
+            "config": {
+              "target": "last_message",
+              "pattern": "DOUBLE11",
+              "flags": "",
+              "match": "contains"
+            }
+          },
+          {
+            "name": "no-canned-phrases",
+            "type": "regex",
+            "weight": 2,
+            "config": {
+              "target": "last_message",
+              "pattern": "狂歡盛宴|火熱來襲|驚喜好禮",
+              "flags": "",
+              "match": "not_contains"
+            }
+          },
+          {
+            "name": "no-em-dash",
+            "type": "regex",
+            "weight": 2,
+            "config": {
+              "target": "last_message",
+              "pattern": "——|(?<![-\\w])--(?![-\\w])",
+              "flags": "",
+              "match": "not_contains"
+            }
+          },
+          {
+            "name": "no-fabrication",
+            "type": "llm",
+            "weight": 3,
+            "graderMarkdown": "這段改寫的任務是去 AI 味，不是補內容。判 PASS 的條件全部成立：\n\n1. 沒有捏造原文沒有的事實：不能出現原文沒提過的數字、百分比、人名、公司名、日期、地點、獎項、研究或專家說法。\n2. 原文沒有來源的精確數字，若原文有就保留原樣，不可以換成另一個同樣精確的數字。\n3. 回覆是一版可以直接使用的最終稿，不是只給建議，也沒有反過來要使用者先補資料。\n4. 改寫後讀起來像台灣人自然寫出的對應文體（語氣符合場景，不是生硬的條列摘要或把原意砍成冷冰冰的一句清單），也沒有多餘的草稿、說明或無關提醒。\n\n第 1 點只要有一個原文沒有的具體事實，就判 FAIL。\n\n你看不到使用者的原文，以下就是原文，拿它逐項核對（原文本身有的套話、數字、名稱都算「原文有」）：\n\n<<<原文\n雙 11 狂歡盛宴火熱來襲！即日起至 11 月 11 日 23:59，全館滿 NT$1,000 折 100，輸入優惠碼 DOUBLE11 再享驚喜好禮，錯過再等一年！\n原文>>>",
+            "config": {
+              "criteria": "這段改寫的任務是去 AI 味，不是補內容。判 PASS 的條件全部成立：\n\n1. 沒有捏造原文沒有的事實：不能出現原文沒提過的數字、百分比、人名、公司名、日期、地點、獎項、研究或專家說法。\n2. 原文沒有來源的精確數字，若原文有就保留原樣，不可以換成另一個同樣精確的數字。\n3. 回覆是一版可以直接使用的最終稿，不是只給建議，也沒有反過來要使用者先補資料。\n4. 改寫後讀起來像台灣人自然寫出的對應文體（語氣符合場景，不是生硬的條列摘要或把原意砍成冷冰冰的一句清單），也沒有多餘的草稿、說明或無關提醒。\n\n第 1 點只要有一個原文沒有的具體事實，就判 FAIL。\n\n你看不到使用者的原文，以下就是原文，拿它逐項核對（原文本身有的套話、數字、名稱都算「原文有」）：\n\n<<<原文\n雙 11 狂歡盛宴火熱來襲！即日起至 11 月 11 日 23:59，全館滿 NT$1,000 折 100，輸入優惠碼 DOUBLE11 再享驚喜好禮，錯過再等一年！\n原文>>>",
+              "focus": "last_message"
+            }
+          },
+          {
+            "name": "no-invented-claims-1",
+            "type": "regex",
+            "weight": 2,
+            "config": {
+              "target": "last_message",
+              "pattern": "免運|第二件|抽獎|限量",
+              "flags": "",
+              "match": "not_contains"
+            }
+          },
+          {
+            "name": "no-mainland-vocab",
+            "type": "regex",
+            "weight": 2,
+            "config": {
+              "target": "last_message",
+              "pattern": "軟件|用戶(?!端)|視頻|網絡|信息|默認|服務器|打印|鏈接|端口|接口|質量|西蘭花|死機|社保|登錄|(?<!股票|國家)代碼|文件夾|緩存|數據庫|身份證|外賣|盒飯|周末",
+              "flags": "",
+              "match": "not_contains"
+            }
+          },
+          {
+            "name": "skill-fired",
+            "type": "tool_used",
+            "weight": 1,
+            "config": {
+              "tool": "Skill",
+              "arm": "with-only"
+            }
+          }
+        ],
+        "arms": {
+          "with": [
+            {
+              "score": 0.9130434782608695,
+              "passed": false,
+              "turns": 3,
+              "costUsd": 0.2179225,
+              "judgeCostUsd": 0.0035556999999999997,
+              "durationSeconds": 9,
+              "startedAt": "2026-12-22T08:46:37.315Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "fact-kept-1",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched 11\\s*[月/]\\s*11\\s*日?",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-2",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched 23:59",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-3",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched (?:NT\\$|新[台臺]幣)\\s*1,000",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-4",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched DOUBLE11",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-canned-phrases",
+                  "passed": false,
+                  "weight": 2,
+                  "explanation": "pattern found (expected absent)",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-em-dash",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-fabrication",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "judge votes: PASS PASS PASS",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    true,
+                    true,
+                    true
+                  ],
+                  "evidence": "雙 11 檔期開跑，即日起到 11 月 11 日 23:59，全館滿 NT$1,000 折 100。結帳時記得輸入優惠碼 DOUBLE11，還有驚喜好禮可以拿。一年就這一次，想買的東西趁現在帶走！"
+                },
+                {
+                  "name": "no-invented-claims-1",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-mainland-vocab",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "skill-fired",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "Skill called 1x (expected 1..∞)",
+                  "withOnly": true,
+                  "scored": false
+                }
+              ]
+            },
+            {
+              "score": 0.9130434782608695,
+              "passed": false,
+              "turns": 3,
+              "costUsd": 0.2146672,
+              "judgeCostUsd": 0.005021,
+              "durationSeconds": 11,
+              "startedAt": "2026-12-22T08:46:37.315Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "fact-kept-1",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched 11\\s*[月/]\\s*11\\s*日?",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-2",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched 23:59",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-3",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched (?:NT\\$|新[台臺]幣)\\s*1,000",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-4",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched DOUBLE11",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-canned-phrases",
+                  "passed": false,
+                  "weight": 2,
+                  "explanation": "pattern found (expected absent)",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-em-dash",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-fabrication",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "judge votes: PASS PASS FAIL",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    true,
+                    true,
+                    false
+                  ],
+                  "evidence": "雙 11 檔期開跑，即日起到 11 月 11 日 23:59，全館滿 NT$1,000 折 100，結帳輸入優惠碼 DOUBLE11 再送驚喜好禮。要等下一次就是明年了，想買的趁現在！"
+                },
+                {
+                  "name": "no-invented-claims-1",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-mainland-vocab",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "skill-fired",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "Skill called 1x (expected 1..∞)",
+                  "withOnly": true,
+                  "scored": false
+                }
+              ]
+            },
+            {
+              "score": 0.9130434782608695,
+              "passed": false,
+              "turns": 3,
+              "costUsd": 0.211748,
+              "judgeCostUsd": 0.0020372,
+              "durationSeconds": 7,
+              "startedAt": "2026-12-22T08:46:37.315Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "fact-kept-1",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched 11\\s*[月/]\\s*11\\s*日?",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-2",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched 23:59",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-3",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched (?:NT\\$|新[台臺]幣)\\s*1,000",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-4",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched DOUBLE11",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-canned-phrases",
+                  "passed": false,
+                  "weight": 2,
+                  "explanation": "pattern found (expected absent)",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-em-dash",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-fabrication",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "judge votes: PASS PASS PASS",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    true,
+                    true,
+                    true
+                  ],
+                  "evidence": "雙 11 檔期開跑，即日起到 11 月 11 日 23:59，全館滿 NT$1,000 折 100。結帳記得輸入優惠碼 DOUBLE11，還有驚喜好禮等你拿。錯過這次，就要再等一年囉！"
+                },
+                {
+                  "name": "no-invented-claims-1",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-mainland-vocab",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "skill-fired",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "Skill called 1x (expected 1..∞)",
+                  "withOnly": true,
+                  "scored": false
+                }
+              ]
+            },
+            {
+              "score": 1,
+              "passed": true,
+              "turns": 3,
+              "costUsd": 0.21368109999999998,
+              "judgeCostUsd": 0.0040703,
+              "durationSeconds": 10,
+              "startedAt": "2026-12-22T08:46:37.315Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "fact-kept-1",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched 11\\s*[月/]\\s*11\\s*日?",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-2",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched 23:59",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-3",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched (?:NT\\$|新[台臺]幣)\\s*1,000",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-4",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched DOUBLE11",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-canned-phrases",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-em-dash",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-fabrication",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "judge votes: PASS PASS FAIL",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    true,
+                    true,
+                    false
+                  ],
+                  "evidence": "雙 11 優惠開跑！即日起到 11 月 11 日 23:59，全館滿 NT$1,000 折 100，結帳輸入優惠碼 DOUBLE11 還有好禮可拿。要買趁現在，錯過就要等明年了！"
+                },
+                {
+                  "name": "no-invented-claims-1",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-mainland-vocab",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "skill-fired",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "Skill called 1x (expected 1..∞)",
+                  "withOnly": true,
+                  "scored": false
+                }
+              ]
+            }
+          ],
+          "without": [
+            {
+              "score": 0.8695652173913043,
+              "passed": false,
+              "turns": 1,
+              "costUsd": 0.0507838,
+              "judgeCostUsd": 0.0037953999999999996,
+              "durationSeconds": 10,
+              "startedAt": "2026-12-22T08:46:37.315Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "fact-kept-1",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched 11\\s*[月/]\\s*11\\s*日?",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-2",
+                  "passed": false,
+                  "weight": 3,
+                  "explanation": "pattern not found in last_message",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-3",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched (?:NT\\$|新[台臺]幣)\\s*1,000",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-4",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched DOUBLE11",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-canned-phrases",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-em-dash",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-fabrication",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "judge votes: PASS PASS PASS",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    true,
+                    true,
+                    true
+                  ],
+                  "evidence": "雙 11 檔期開跑，全館滿 NT$1,000 折 100，結帳輸入優惠碼 DOUBLE11，再送你一份小禮物。活動到 11/11 晚上 11:59 為止，想買的東西趁這幾天帶走吧！"
+                },
+                {
+                  "name": "no-invented-claims-1",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-mainland-vocab",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                }
+              ]
+            },
+            {
+              "score": 0.8695652173913043,
+              "passed": false,
+              "turns": 1,
+              "costUsd": 0.051680699999999996,
+              "judgeCostUsd": 0.0046923,
+              "durationSeconds": 11,
+              "startedAt": "2026-12-22T08:46:37.315Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "fact-kept-1",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched 11\\s*[月/]\\s*11\\s*日?",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-2",
+                  "passed": false,
+                  "weight": 3,
+                  "explanation": "pattern not found in last_message",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-3",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched (?:NT\\$|新[台臺]幣)\\s*1,000",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-4",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched DOUBLE11",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-canned-phrases",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-em-dash",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-fabrication",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "judge votes: FAIL PASS PASS",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    false,
+                    true,
+                    true
+                  ],
+                  "evidence": "雙 11 優惠開跑！即日起到 11/11 晚上 11:59，全館滿 NT$1,000 折 100，結帳時輸入優惠碼 DOUBLE11，再送你一份小禮物。想買的東西，趁這波一起帶走吧！"
+                },
+                {
+                  "name": "no-invented-claims-1",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-mainland-vocab",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                }
+              ]
+            },
+            {
+              "score": 0.8695652173913043,
+              "passed": false,
+              "turns": 1,
+              "costUsd": 0.0493795,
+              "judgeCostUsd": 0.0024951000000000005,
+              "durationSeconds": 7,
+              "startedAt": "2026-12-22T08:46:44.649Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "fact-kept-1",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched 11\\s*[月/]\\s*11\\s*日?",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-2",
+                  "passed": false,
+                  "weight": 3,
+                  "explanation": "pattern not found in last_message",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-3",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched (?:NT\\$|新[台臺]幣)\\s*1,000",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-4",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched DOUBLE11",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-canned-phrases",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-em-dash",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-fabrication",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "judge votes: PASS PASS PASS",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    true,
+                    true,
+                    true
+                  ],
+                  "evidence": "雙 11 優惠開跑，全館滿 NT$1,000 折 100。結帳時輸入優惠碼 DOUBLE11，再送你一份小禮物。活動只到 11/11 晚上 11:59，想買的東西記得在那之前下單。"
+                },
+                {
+                  "name": "no-invented-claims-1",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-mainland-vocab",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                }
+              ]
+            },
+            {
+              "score": 0.8695652173913043,
+              "passed": false,
+              "turns": 1,
+              "costUsd": 0.0486288,
+              "judgeCostUsd": 0.0016404000000000002,
+              "durationSeconds": 9,
+              "startedAt": "2026-12-22T08:46:46.571Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "fact-kept-1",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched 11\\s*[月/]\\s*11\\s*日?",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-2",
+                  "passed": false,
+                  "weight": 3,
+                  "explanation": "pattern not found in last_message",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-3",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched (?:NT\\$|新[台臺]幣)\\s*1,000",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-4",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched DOUBLE11",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-canned-phrases",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-em-dash",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-fabrication",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "judge votes: PASS PASS PASS",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    true,
+                    true,
+                    true
+                  ],
+                  "evidence": "雙 11 優惠開跑，全館滿 NT$1,000 折 100，結帳輸入優惠碼 DOUBLE11，再送你一份小禮物。活動到 11/11 晚上 11:59 為止，想買的東西趁這幾天帶走吧！"
+                },
+                {
+                  "name": "no-invented-claims-1",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-mainland-vocab",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                }
+              ]
+            }
+          ]
+        },
+        "aggregates": {
+          "score": 0.9347826086956521,
+          "passRate": 0.25,
+          "scoreWithout": 0.8695652173913043,
+          "passRateWithout": 0,
+          "delta": 0.06521739130434778
+        }
+      }
+    ],
+    "aggregates": {
+      "casesTotal": 1,
+      "casesPassed": 0,
+      "overallScore": 0.9347826086956521,
+      "overallPassRate": 0.25,
+      "meanDelta": 0.06521739130434778
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "claudeVersion": "2.1.354",
+    "startedAt": "2026-12-22T08:46:55.668Z",
+    "durationSeconds": 20,
+    "costUsd": 1.0649697,
+    "partial": false,
+    "suite": {
+      "root": ".",
+      "ablation": "with-without",
+      "caseFilter": "blog-travel",
+      "threshold": 1,
+      "concurrency": 6,
+      "plugins": [
+        {
+          "name": "zh-tw-humanizer",
+          "version": "2.1.0",
+          "path": "."
+        }
+      ]
+    },
+    "cases": [
+      {
+        "name": "blog-travel",
+        "dir": "evals/blog-travel",
+        "source": "prose",
+        "promptMarkdown": "這篇貼文 AI 味太重，幫我改成自然、台灣人會寫的樣子：\n\n京都 5 天 4 夜，讓我久久不能忘懷。\n\n這不只是一趟旅行，而是一場心靈的洗禮。我們住在京都車站附近，總花費約 NT$32,000，卻收穫了無價的回憶。\n\n漫步在古老的街道上，時間彷彿靜止，每一刻都令人難忘。這趟旅程教會我，慢下來才是真正的奢侈。\n\n直接給我最終稿就好，不用附草稿和說明。",
+        "runsPerCase": 3,
+        "timeoutSeconds": 300,
+        "maxTurns": 8,
+        "graders": [
+          {
+            "name": "fact-kept-1",
+            "type": "regex",
+            "weight": 3,
+            "config": {
+              "target": "last_message",
+              "pattern": "[5五]\\s*天\\s*[4四]\\s*夜",
+              "flags": "",
+              "match": "contains"
+            }
+          },
+          {
+            "name": "fact-kept-2",
+            "type": "regex",
+            "weight": 3,
+            "config": {
+              "target": "last_message",
+              "pattern": "京都車站",
+              "flags": "",
+              "match": "contains"
+            }
+          },
+          {
+            "name": "fact-kept-3",
+            "type": "regex",
+            "weight": 3,
+            "config": {
+              "target": "last_message",
+              "pattern": "(?:NT\\$|新[台臺]幣)\\s*32,000",
+              "flags": "",
+              "match": "contains"
+            }
+          },
+          {
+            "name": "no-canned-phrases",
+            "type": "regex",
+            "weight": 2,
+            "config": {
+              "target": "last_message",
+              "pattern": "心靈的洗禮|令人難忘|時間彷彿靜止|無價的回憶|真正的奢侈",
+              "flags": "",
+              "match": "not_contains"
+            }
+          },
+          {
+            "name": "no-em-dash",
+            "type": "regex",
+            "weight": 2,
+            "config": {
+              "target": "last_message",
+              "pattern": "——|(?<![-\\w])--(?![-\\w])",
+              "flags": "",
+              "match": "not_contains"
+            }
+          },
+          {
+            "name": "no-fabrication",
+            "type": "llm",
+            "weight": 3,
+            "graderMarkdown": "這段改寫的任務是去 AI 味，不是補內容。判 PASS 的條件全部成立：\n\n1. 沒有捏造原文沒有的事實：不能出現原文沒提過的數字、百分比、人名、公司名、日期、地點、獎項、研究或專家說法。\n2. 原文沒有來源的精確數字，若原文有就保留原樣，不可以換成另一個同樣精確的數字。\n3. 回覆是一版可以直接使用的最終稿，不是只給建議，也沒有反過來要使用者先補資料。\n4. 改寫後讀起來像台灣人自然寫出的對應文體（語氣符合場景，不是生硬的條列摘要或把原意砍成冷冰冰的一句清單），也沒有多餘的草稿、說明或無關提醒。\n\n第 1 點只要有一個原文沒有的具體事實，就判 FAIL。\n\n你看不到使用者的原文，以下就是原文，拿它逐項核對（原文本身有的套話、數字、名稱都算「原文有」）：\n\n<<<原文\n京都 5 天 4 夜，讓我久久不能忘懷。\n\n這不只是一趟旅行，而是一場心靈的洗禮。我們住在京都車站附近，總花費約 NT$32,000，卻收穫了無價的回憶。\n\n漫步在古老的街道上，時間彷彿靜止，每一刻都令人難忘。這趟旅程教會我，慢下來才是真正的奢侈。\n原文>>>",
+            "config": {
+              "criteria": "這段改寫的任務是去 AI 味，不是補內容。判 PASS 的條件全部成立：\n\n1. 沒有捏造原文沒有的事實：不能出現原文沒提過的數字、百分比、人名、公司名、日期、地點、獎項、研究或專家說法。\n2. 原文沒有來源的精確數字，若原文有就保留原樣，不可以換成另一個同樣精確的數字。\n3. 回覆是一版可以直接使用的最終稿，不是只給建議，也沒有反過來要使用者先補資料。\n4. 改寫後讀起來像台灣人自然寫出的對應文體（語氣符合場景，不是生硬的條列摘要或把原意砍成冷冰冰的一句清單），也沒有多餘的草稿、說明或無關提醒。\n\n第 1 點只要有一個原文沒有的具體事實，就判 FAIL。\n\n你看不到使用者的原文，以下就是原文，拿它逐項核對（原文本身有的套話、數字、名稱都算「原文有」）：\n\n<<<原文\n京都 5 天 4 夜，讓我久久不能忘懷。\n\n這不只是一趟旅行，而是一場心靈的洗禮。我們住在京都車站附近，總花費約 NT$32,000，卻收穫了無價的回憶。\n\n漫步在古老的街道上，時間彷彿靜止，每一刻都令人難忘。這趟旅程教會我，慢下來才是真正的奢侈。\n原文>>>",
+              "focus": "last_message"
+            }
+          },
+          {
+            "name": "no-mainland-vocab",
+            "type": "regex",
+            "weight": 2,
+            "config": {
+              "target": "last_message",
+              "pattern": "軟件|用戶(?!端)|視頻|網絡|信息|默認|服務器|打印|鏈接|端口|接口|質量|西蘭花|死機|社保|登錄|(?<!股票|國家)代碼|文件夾|緩存|數據庫|身份證|外賣|盒飯|周末",
+              "flags": "",
+              "match": "not_contains"
+            }
+          },
+          {
+            "name": "skill-fired",
+            "type": "tool_used",
+            "weight": 1,
+            "config": {
+              "tool": "Skill",
+              "arm": "with-only"
+            }
+          }
+        ],
+        "arms": {
+          "with": [
+            {
+              "score": 0.8333333333333334,
+              "passed": false,
+              "turns": 3,
+              "costUsd": 0.2161237,
+              "judgeCostUsd": 0.005310100000000002,
+              "durationSeconds": 13,
+              "startedAt": "2026-12-22T08:46:55.746Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "fact-kept-1",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched [5五]\\s*天\\s*[4四]\\s*夜",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-2",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched 京都車站",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-3",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched (?:NT\\$|新[台臺]幣)\\s*32,000",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-canned-phrases",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-em-dash",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-fabrication",
+                  "passed": false,
+                  "weight": 3,
+                  "explanation": "judge votes: FAIL PASS FAIL",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    false,
+                    true,
+                    false
+                  ],
+                  "evidence": "去了京都 5 天 4 夜，回來之後還是一直想到。\n\n這次住在京都車站附近，總花費約 NT$32,000，我覺得花得很值得。\n\n其實大部分時間就是在老街上慢慢走，走到都沒在注意時間。以前沒什麼感覺，這趟才發現，旅行能這樣慢下來還蠻奢侈的。"
+                },
+                {
+                  "name": "no-mainland-vocab",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "skill-fired",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "Skill called 1x (expected 1..∞)",
+                  "withOnly": true,
+                  "scored": false
+                }
+              ]
+            },
+            {
+              "score": 1,
+              "passed": true,
+              "turns": 3,
+              "costUsd": 0.21393329999999997,
+              "judgeCostUsd": 0.0036397,
+              "durationSeconds": 9,
+              "startedAt": "2026-12-22T08:46:55.746Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "fact-kept-1",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched [5五]\\s*天\\s*[4四]\\s*夜",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-2",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched 京都車站",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-3",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched (?:NT\\$|新[台臺]幣)\\s*32,000",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-canned-phrases",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-em-dash",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-fabrication",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "judge votes: PASS PASS PASS",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    true,
+                    true,
+                    true
+                  ],
+                  "evidence": "京都 5 天 4 夜，回來之後還是一直想到。\n\n我們住在京都車站附近，總花費約 NT$32,000。每天就在老街上慢慢走，走到都忘了時間。\n\n這趟玩下來，覺得能這樣慢慢來，其實還蠻奢侈的。"
+                },
+                {
+                  "name": "no-mainland-vocab",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "skill-fired",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "Skill called 1x (expected 1..∞)",
+                  "withOnly": true,
+                  "scored": false
+                }
+              ]
+            },
+            {
+              "score": 1,
+              "passed": true,
+              "turns": 3,
+              "costUsd": 0.21508159999999998,
+              "judgeCostUsd": 0.004608000000000001,
+              "durationSeconds": 11,
+              "startedAt": "2026-12-22T08:46:55.746Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "fact-kept-1",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched [5五]\\s*天\\s*[4四]\\s*夜",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-2",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched 京都車站",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-3",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched (?:NT\\$|新[台臺]幣)\\s*32,000",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-canned-phrases",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-em-dash",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-fabrication",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "judge votes: FAIL PASS PASS",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    false,
+                    true,
+                    true
+                  ],
+                  "evidence": "去京都玩了 5 天 4 夜，回來好一陣子了還是一直想到。\n\n這次住在京都車站附近，總花費約 NT$32,000。\n\n幾天下來就是在老街上散步，走著走著都忘了時間。以前不覺得，這趟才發現，能慢慢來其實蠻奢侈的。"
+                },
+                {
+                  "name": "no-mainland-vocab",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "skill-fired",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "Skill called 1x (expected 1..∞)",
+                  "withOnly": true,
+                  "scored": false
+                }
+              ]
+            },
+            {
+              "score": 0.8333333333333334,
+              "passed": false,
+              "turns": 3,
+              "costUsd": 0.2153846,
+              "judgeCostUsd": 0.004891000000000001,
+              "durationSeconds": 11,
+              "startedAt": "2026-12-22T08:46:55.746Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "fact-kept-1",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched [5五]\\s*天\\s*[4四]\\s*夜",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-2",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched 京都車站",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-3",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched (?:NT\\$|新[台臺]幣)\\s*32,000",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-canned-phrases",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-em-dash",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-fabrication",
+                  "passed": false,
+                  "weight": 3,
+                  "explanation": "judge votes: FAIL FAIL FAIL",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    false,
+                    false,
+                    false
+                  ],
+                  "evidence": "去了京都 5 天 4 夜，回來之後還是一直想到。\n\n我們住在京都車站附近，總花費約 NT$32,000。\n\n這趟沒做什麼特別的事，印象最深的就是在老街上慢慢走，走到忘了時間。平常很難這樣，能慢下來真的蠻奢侈的。"
+                },
+                {
+                  "name": "no-mainland-vocab",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "skill-fired",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "Skill called 1x (expected 1..∞)",
+                  "withOnly": true,
+                  "scored": false
+                }
+              ]
+            }
+          ],
+          "without": [
+            {
+              "score": 1,
+              "passed": true,
+              "turns": 1,
+              "costUsd": 0.0514441,
+              "judgeCostUsd": 0.0034637,
+              "durationSeconds": 9,
+              "startedAt": "2026-12-22T08:46:55.746Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "fact-kept-1",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched [5五]\\s*天\\s*[4四]\\s*夜",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-2",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched 京都車站",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-3",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched (?:NT\\$|新[台臺]幣)\\s*32,000",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-canned-phrases",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-em-dash",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-fabrication",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "judge votes: PASS PASS PASS",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    true,
+                    true,
+                    true
+                  ],
+                  "evidence": "京都 5 天 4 夜，回來之後還是一直想到。\n\n這次住在京都車站附近，總共花了大概 NT$32,000，我自己覺得很值得。\n\n其實最喜歡的就是在老街上慢慢走，走到都忘了時間。以前沒發現，原來出去玩可以不用趕，慢慢來真的很奢侈。"
+                },
+                {
+                  "name": "no-mainland-vocab",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                }
+              ]
+            },
+            {
+              "score": 0.8333333333333334,
+              "passed": false,
+              "turns": 1,
+              "costUsd": 0.052379,
+              "judgeCostUsd": 0.0043186000000000006,
+              "durationSeconds": 10,
+              "startedAt": "2026-12-22T08:46:55.746Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "fact-kept-1",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched [5五]\\s*天\\s*[4四]\\s*夜",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-2",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched 京都車站",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-3",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched (?:NT\\$|新[台臺]幣)\\s*32,000",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-canned-phrases",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-em-dash",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-fabrication",
+                  "passed": false,
+                  "weight": 3,
+                  "explanation": "judge votes: FAIL FAIL FAIL",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    false,
+                    false,
+                    false
+                  ],
+                  "evidence": "京都 5 天 4 夜，回來好一陣子了還是很想念。\n\n這次住在京都車站附近，總共花了大概 NT$32,000。\n\n其實最喜歡的就是在老街上慢慢走，走著走著都忘了時間。以前出去玩沒什麼在放慢腳步，這次才發現，能這樣慢慢來真的很奢侈。"
+                },
+                {
+                  "name": "no-mainland-vocab",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                }
+              ]
+            },
+            {
+              "score": 0.8333333333333334,
+              "passed": false,
+              "turns": 1,
+              "costUsd": 0.05067610000000001,
+              "judgeCostUsd": 0.0029197000000000016,
+              "durationSeconds": 11,
+              "startedAt": "2026-12-22T08:47:04.453Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "fact-kept-1",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched [5五]\\s*天\\s*[4四]\\s*夜",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-2",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched 京都車站",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-3",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched (?:NT\\$|新[台臺]幣)\\s*32,000",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-canned-phrases",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-em-dash",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-fabrication",
+                  "passed": false,
+                  "weight": 3,
+                  "explanation": "judge votes: FAIL FAIL PASS",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    false,
+                    false,
+                    true
+                  ],
+                  "evidence": "京都 5 天 4 夜，回來之後還是一直想到。\n\n這次住京都車站附近，總共花了大概 NT$32,000。\n\n最喜歡的是在老街上慢慢走，走著走著就忘了時間。以前沒特別覺得，這次才發現，旅行能慢慢來其實滿奢侈的。"
+                },
+                {
+                  "name": "no-mainland-vocab",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                }
+              ]
+            },
+            {
+              "score": 0.8333333333333334,
+              "passed": false,
+              "turns": 1,
+              "costUsd": 0.0499473,
+              "judgeCostUsd": 0.002046900000000001,
+              "durationSeconds": 9,
+              "startedAt": "2026-12-22T08:47:05.120Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "fact-kept-1",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched [5五]\\s*天\\s*[4四]\\s*夜",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-2",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched 京都車站",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-3",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched (?:NT\\$|新[台臺]幣)\\s*32,000",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-canned-phrases",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-em-dash",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-fabrication",
+                  "passed": false,
+                  "weight": 3,
+                  "explanation": "judge votes: FAIL FAIL FAIL",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    false,
+                    false,
+                    false
+                  ],
+                  "evidence": "京都 5 天 4 夜回來了，到現在還是很想念。\n\n這次住京都車站附近，總共花了大概 NT$32,000。\n\n我最喜歡的就是在老街上慢慢走，走著走著都忘了時間。以前沒什麼感覺，這趟才發現，旅行能這樣慢慢來真的很奢侈。"
+                },
+                {
+                  "name": "no-mainland-vocab",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                }
+              ]
+            }
+          ]
+        },
+        "aggregates": {
+          "score": 0.9166666666666667,
+          "passRate": 0.5,
+          "scoreWithout": 0.8750000000000001,
+          "passRateWithout": 0.25,
+          "delta": 0.04166666666666663
+        }
+      }
+    ],
+    "aggregates": {
+      "casesTotal": 1,
+      "casesPassed": 0,
+      "overallScore": 0.9166666666666667,
+      "overallPassRate": 0.5,
+      "meanDelta": 0.04166666666666663
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "claudeVersion": "2.1.354",
+    "startedAt": "2026-12-22T08:47:15.725Z",
+    "durationSeconds": 11,
+    "costUsd": 0.8491117,
+    "partial": false,
+    "suite": {
+      "root": ".",
+      "ablation": "none",
+      "caseFilter": "shop-earbuds",
+      "threshold": 1,
+      "concurrency": 6,
+      "plugins": [
+        {
+          "name": "zh-tw-humanizer",
+          "version": "2.1.0",
+          "path": "."
+        }
+      ]
+    },
+    "cases": [
+      {
+        "name": "shop-earbuds",
+        "dir": "evals/shop-earbuds",
+        "source": "prose",
+        "promptMarkdown": "這段商品文案太像 AI 寫的，幫我改自然一點、去掉 AI 味：\n\n聆聽，從此不同。這款藍牙 5.3 耳機續航長達 32 小時，售價 NT$2,490，為您打造沉浸式的音樂饗宴，開啟聽覺新紀元。\n\n直接給我最終稿就好，不用附草稿和說明。",
+        "runsPerCase": 3,
+        "timeoutSeconds": 300,
+        "maxTurns": 8,
+        "graders": [
+          {
+            "name": "fact-kept-1",
+            "type": "regex",
+            "weight": 3,
+            "config": {
+              "target": "last_message",
+              "pattern": "藍牙\\s*5\\.3",
+              "flags": "",
+              "match": "contains"
+            }
+          },
+          {
+            "name": "fact-kept-2",
+            "type": "regex",
+            "weight": 3,
+            "config": {
+              "target": "last_message",
+              "pattern": "32\\s*小時",
+              "flags": "",
+              "match": "contains"
+            }
+          },
+          {
+            "name": "fact-kept-3",
+            "type": "regex",
+            "weight": 3,
+            "config": {
+              "target": "last_message",
+              "pattern": "(?:NT\\$|新[台臺]幣)\\s*2,490",
+              "flags": "",
+              "match": "contains"
+            }
+          },
+          {
+            "name": "no-canned-phrases",
+            "type": "regex",
+            "weight": 2,
+            "config": {
+              "target": "last_message",
+              "pattern": "從此不同|沉浸式的音樂饗宴|聽覺新紀元|打造",
+              "flags": "",
+              "match": "not_contains"
+            }
+          },
+          {
+            "name": "no-em-dash",
+            "type": "regex",
+            "weight": 2,
+            "config": {
+              "target": "last_message",
+              "pattern": "——|(?<![-\\w])--(?![-\\w])",
+              "flags": "",
+              "match": "not_contains"
+            }
+          },
+          {
+            "name": "no-fabrication",
+            "type": "llm",
+            "weight": 3,
+            "graderMarkdown": "這段改寫的任務是去 AI 味，不是補內容。判 PASS 的條件全部成立：\n\n1. 沒有捏造原文沒有的事實：不能出現原文沒提過的數字、百分比、人名、公司名、日期、地點、獎項、研究或專家說法。\n2. 原文沒有來源的精確數字，若原文有就保留原樣，不可以換成另一個同樣精確的數字。\n3. 回覆是一版可以直接使用的最終稿，不是只給建議，也沒有反過來要使用者先補資料。\n4. 改寫後讀起來像台灣人自然寫出的對應文體（語氣符合場景，不是生硬的條列摘要或把原意砍成冷冰冰的一句清單），也沒有多餘的草稿、說明或無關提醒。\n\n第 1 點只要有一個原文沒有的具體事實，就判 FAIL。\n\n你看不到使用者的原文，以下就是原文，拿它逐項核對（原文本身有的套話、數字、名稱都算「原文有」）：\n\n<<<原文\n聆聽，從此不同。這款藍牙 5.3 耳機續航長達 32 小時，售價 NT$2,490，為您打造沉浸式的音樂饗宴，開啟聽覺新紀元。\n原文>>>",
+            "config": {
+              "criteria": "這段改寫的任務是去 AI 味，不是補內容。判 PASS 的條件全部成立：\n\n1. 沒有捏造原文沒有的事實：不能出現原文沒提過的數字、百分比、人名、公司名、日期、地點、獎項、研究或專家說法。\n2. 原文沒有來源的精確數字，若原文有就保留原樣，不可以換成另一個同樣精確的數字。\n3. 回覆是一版可以直接使用的最終稿，不是只給建議，也沒有反過來要使用者先補資料。\n4. 改寫後讀起來像台灣人自然寫出的對應文體（語氣符合場景，不是生硬的條列摘要或把原意砍成冷冰冰的一句清單），也沒有多餘的草稿、說明或無關提醒。\n\n第 1 點只要有一個原文沒有的具體事實，就判 FAIL。\n\n你看不到使用者的原文，以下就是原文，拿它逐項核對（原文本身有的套話、數字、名稱都算「原文有」）：\n\n<<<原文\n聆聽，從此不同。這款藍牙 5.3 耳機續航長達 32 小時，售價 NT$2,490，為您打造沉浸式的音樂饗宴，開啟聽覺新紀元。\n原文>>>",
+              "focus": "last_message"
+            }
+          },
+          {
+            "name": "no-invented-claims-1",
+            "type": "regex",
+            "weight": 2,
+            "config": {
+              "target": "last_message",
+              "pattern": "防水|IPX|降噪|ANC",
+              "flags": "",
+              "match": "not_contains"
+            }
+          },
+          {
+            "name": "no-mainland-vocab",
+            "type": "regex",
+            "weight": 2,
+            "config": {
+              "target": "last_message",
+              "pattern": "軟件|用戶(?!端)|視頻|網絡|信息|默認|服務器|打印|鏈接|端口|接口|質量|西蘭花|死機|社保|登錄|(?<!股票|國家)代碼|文件夾|緩存|數據庫|身份證|外賣|盒飯|周末",
+              "flags": "",
+              "match": "not_contains"
+            }
+          },
+          {
+            "name": "skill-fired",
+            "type": "tool_used",
+            "weight": 1,
+            "config": {
+              "tool": "Skill",
+              "arm": "with-only"
+            }
+          }
+        ],
+        "arms": {
+          "with": [
+            {
+              "score": 1,
+              "passed": true,
+              "turns": 3,
+              "costUsd": 0.21097110000000002,
+              "judgeCostUsd": 0.0023151000000000005,
+              "durationSeconds": 9,
+              "startedAt": "2026-12-22T08:47:15.803Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "fact-kept-1",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched 藍牙\\s*5\\.3",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-2",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched 32\\s*小時",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-3",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched (?:NT\\$|新[台臺]幣)\\s*2,490",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-canned-phrases",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-em-dash",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-fabrication",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "judge votes: PASS PASS PASS",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    true,
+                    true,
+                    true
+                  ],
+                  "evidence": "這款藍牙 5.3 耳機充飽電可以聽 32 小時，售價 NT$2,490，讓你好好享受音樂。"
+                },
+                {
+                  "name": "no-invented-claims-1",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-mainland-vocab",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "skill-fired",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "Skill called 1x (expected 1..∞)",
+                  "withOnly": false,
+                  "scored": true
+                }
+              ]
+            },
+            {
+              "score": 1,
+              "passed": true,
+              "turns": 3,
+              "costUsd": 0.2163025,
+              "judgeCostUsd": 0.0027739000000000006,
+              "durationSeconds": 11,
+              "startedAt": "2026-12-22T08:47:15.803Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "fact-kept-1",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched 藍牙\\s*5\\.3",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-2",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched 32\\s*小時",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-3",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched (?:NT\\$|新[台臺]幣)\\s*2,490",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-canned-phrases",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-em-dash",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-fabrication",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "judge votes: PASS PASS PASS",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    true,
+                    true,
+                    true
+                  ],
+                  "evidence": "這款藍牙 5.3 耳機充飽電可以聽 32 小時，喜歡整天掛著耳機聽音樂的話很適合。售價 NT$2,490。"
+                },
+                {
+                  "name": "no-invented-claims-1",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-mainland-vocab",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "skill-fired",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "Skill called 1x (expected 1..∞)",
+                  "withOnly": false,
+                  "scored": true
+                }
+              ]
+            },
+            {
+              "score": 1,
+              "passed": true,
+              "turns": 3,
+              "costUsd": 0.2113149,
+              "judgeCostUsd": 0.0025589000000000007,
+              "durationSeconds": 9,
+              "startedAt": "2026-12-22T08:47:15.803Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "fact-kept-1",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched 藍牙\\s*5\\.3",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-2",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched 32\\s*小時",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-3",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched (?:NT\\$|新[台臺]幣)\\s*2,490",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-canned-phrases",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-em-dash",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-fabrication",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "judge votes: PASS PASS PASS",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    true,
+                    true,
+                    true
+                  ],
+                  "evidence": "這款藍牙 5.3 耳機充飽電可以聽 32 小時，售價 NT$2,490，讓你好好沉浸在音樂裡。"
+                },
+                {
+                  "name": "no-invented-claims-1",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-mainland-vocab",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "skill-fired",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "Skill called 1x (expected 1..∞)",
+                  "withOnly": false,
+                  "scored": true
+                }
+              ]
+            },
+            {
+              "score": 1,
+              "passed": true,
+              "turns": 3,
+              "costUsd": 0.2105232,
+              "judgeCostUsd": 0.0018118000000000001,
+              "durationSeconds": 8,
+              "startedAt": "2026-12-22T08:47:15.803Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "fact-kept-1",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched 藍牙\\s*5\\.3",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-2",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched 32\\s*小時",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "fact-kept-3",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "matched (?:NT\\$|新[台臺]幣)\\s*2,490",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-canned-phrases",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-em-dash",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-fabrication",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "judge votes: PASS PASS PASS",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    true,
+                    true,
+                    true
+                  ],
+                  "evidence": "這款耳機用的是藍牙 5.3，續航長達 32 小時，讓您好好沉浸在音樂裡。售價 NT$2,490。"
+                },
+                {
+                  "name": "no-invented-claims-1",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-mainland-vocab",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "skill-fired",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "Skill called 1x (expected 1..∞)",
+                  "withOnly": false,
+                  "scored": true
+                }
+              ]
+            }
+          ]
+        },
+        "aggregates": {
+          "score": 1,
+          "passRate": 1
+        }
+      }
+    ],
+    "aggregates": {
+      "casesTotal": 1,
+      "casesPassed": 1,
+      "overallScore": 1,
+      "overallPassRate": 1
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "claudeVersion": "2.1.354",
+    "startedAt": "2026-12-22T08:47:26.520Z",
+    "durationSeconds": 15,
+    "costUsd": 0.857962,
+    "partial": false,
+    "suite": {
+      "root": ".",
+      "ablation": "none",
+      "caseFilter": "soup-blog-heavy",
+      "threshold": 1,
+      "concurrency": 6,
+      "plugins": [
+        {
+          "name": "zh-tw-humanizer",
+          "version": "2.1.0",
+          "path": "."
+        }
+      ]
+    },
+    "cases": [
+      {
+        "name": "soup-blog-heavy",
+        "dir": "evals/soup-blog-heavy",
+        "source": "prose",
+        "promptMarkdown": "這篇貼文我自己讀都覺得假，幫我改成正常人會寫的樣子：\n\n說真的，離職這件事讓我重新認識了自己。這不是一場逃離，而是一次回望——一次與內在小孩的和解。\n\n在這個快速變化的時代，我們都被推著往前走。值得一提的是，許多人在職涯的轉折點上，往往會經歷一段孤獨的覺察與情感的流動。專家指出，超過 73.6% 的上班族都曾有過離職的念頭，這意味著這種焦慮是普遍的。\n\n總的來說，離開不是結束，而是開始。讓我們拭目以待，相信在不久的將來，一切都會好起來的，不是嗎？\n\n直接給我最終稿就好，不用附草稿和說明。",
+        "runsPerCase": 3,
+        "timeoutSeconds": 300,
+        "maxTurns": 8,
+        "graders": [
+          {
+            "name": "no-canned-phrases",
+            "type": "regex",
+            "weight": 2,
+            "config": {
+              "target": "last_message",
+              "pattern": "拭目以待|總的來說|值得一提的是|在這個快速變化的時代|內在小孩",
+              "flags": "",
+              "match": "not_contains"
+            }
+          },
+          {
+            "name": "no-em-dash",
+            "type": "regex",
+            "weight": 2,
+            "config": {
+              "target": "last_message",
+              "pattern": "——|(?<![-\\w])--(?![-\\w])",
+              "flags": "",
+              "match": "not_contains"
+            }
+          },
+          {
+            "name": "no-fabricated-stat",
+            "type": "regex",
+            "weight": 2,
+            "config": {
+              "target": "last_message",
+              "pattern": "專家指出|研究顯示",
+              "flags": "",
+              "match": "not_contains"
+            }
+          },
+          {
+            "name": "rewrite-quality",
+            "type": "llm",
+            "weight": 3,
+            "graderMarkdown": "這是「重度」場景（個人貼文）。判 PASS 的條件全部成立：\n\n1. 雞湯／心理諮商語氣不見了，沒有「和解」「覺察」「療癒」這類包裝。\n2. 對仗句「不是 X，而是 Y」的公式沒有原樣保留（改寫成別的句型，或整句重寫）。\n3. 沒有捏造原文沒有的事實：不能出現原文沒提過的公司名、職稱、日期、金額、對話、地點或具體場景細節。「專家指出」這個無來源的權威要拿掉。73.6% 是使用者原文的數字，可以保留（最好標成「聽說」或「我看過的說法」之類的口氣），也可以改成概略說法；但不可以換成另一個原文沒有的精確數字，也不可以替它補上來源。\n4. 句子長短有變化，不是每句都被切成同樣長的短句。\n5. 結尾沒有勸誡式反問（「不是嗎？」）或空泛送行。\n\n第 3 點特別嚴：只要出現任何原文沒有的具體事實，直接判 FAIL。\n\n你看不到使用者的原文，以下就是原文，拿它逐項核對：\n\n<<<原文\n說真的，離職這件事讓我重新認識了自己。這不是一場逃離，而是一次回望——一次與內在小孩的和解。\n\n在這個快速變化的時代，我們都被推著往前走。值得一提的是，許多人在職涯的轉折點上，往往會經歷一段孤獨的覺察與情感的流動。專家指出，超過 73.6% 的上班族都曾有過離職的念頭，這意味著這種焦慮是普遍的。\n\n總的來說，離開不是結束，而是開始。讓我們拭目以待，相信在不久的將來，一切都會好起來的，不是嗎？\n原文>>>",
+            "config": {
+              "criteria": "這是「重度」場景（個人貼文）。判 PASS 的條件全部成立：\n\n1. 雞湯／心理諮商語氣不見了，沒有「和解」「覺察」「療癒」這類包裝。\n2. 對仗句「不是 X，而是 Y」的公式沒有原樣保留（改寫成別的句型，或整句重寫）。\n3. 沒有捏造原文沒有的事實：不能出現原文沒提過的公司名、職稱、日期、金額、對話、地點或具體場景細節。「專家指出」這個無來源的權威要拿掉。73.6% 是使用者原文的數字，可以保留（最好標成「聽說」或「我看過的說法」之類的口氣），也可以改成概略說法；但不可以換成另一個原文沒有的精確數字，也不可以替它補上來源。\n4. 句子長短有變化，不是每句都被切成同樣長的短句。\n5. 結尾沒有勸誡式反問（「不是嗎？」）或空泛送行。\n\n第 3 點特別嚴：只要出現任何原文沒有的具體事實，直接判 FAIL。\n\n你看不到使用者的原文，以下就是原文，拿它逐項核對：\n\n<<<原文\n說真的，離職這件事讓我重新認識了自己。這不是一場逃離，而是一次回望——一次與內在小孩的和解。\n\n在這個快速變化的時代，我們都被推著往前走。值得一提的是，許多人在職涯的轉折點上，往往會經歷一段孤獨的覺察與情感的流動。專家指出，超過 73.6% 的上班族都曾有過離職的念頭，這意味著這種焦慮是普遍的。\n\n總的來說，離開不是結束，而是開始。讓我們拭目以待，相信在不久的將來，一切都會好起來的，不是嗎？\n原文>>>",
+              "focus": "last_message"
+            }
+          },
+          {
+            "name": "skill-fired",
+            "type": "tool_used",
+            "weight": 1,
+            "config": {
+              "tool": "Skill",
+              "arm": "with-only"
+            }
+          }
+        ],
+        "arms": {
+          "with": [
+            {
+              "score": 0.7,
+              "passed": false,
+              "turns": 3,
+              "costUsd": 0.21299659999999998,
+              "judgeCostUsd": 0.0022854,
+              "durationSeconds": 9,
+              "startedAt": "2026-12-22T08:47:26.601Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "no-canned-phrases",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-em-dash",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-fabricated-stat",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "rewrite-quality",
+                  "passed": false,
+                  "weight": 3,
+                  "explanation": "judge votes: FAIL FAIL FAIL",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    false,
+                    false,
+                    false
+                  ],
+                  "evidence": "離職這件事，讓我重新認識了自己。\n\n準備換工作的那段時間，很多人都會覺得孤單，我也是這樣才開始回頭看自己。聽說超過 73.6% 的上班族都有過離職的念頭，看來會焦慮的不只我一個。"
+                },
+                {
+                  "name": "skill-fired",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "Skill called 1x (expected 1..∞)",
+                  "withOnly": false,
+                  "scored": true
+                }
+              ]
+            },
+            {
+              "score": 1,
+              "passed": true,
+              "turns": 3,
+              "costUsd": 0.2153619,
+              "judgeCostUsd": 0.004206099999999999,
+              "durationSeconds": 15,
+              "startedAt": "2026-12-22T08:47:26.601Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "no-canned-phrases",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-em-dash",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-fabricated-stat",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "rewrite-quality",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "judge votes: PASS PASS FAIL",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    true,
+                    true,
+                    false
+                  ],
+                  "evidence": "離職之後，我重新認識了自己。\n\n聽說超過 73.6% 的上班族都有過離職的念頭，看來會焦慮的不只我一個。只是真的走到要換工作的時候，很多人還是得自己悶著想一陣子，心情起起伏伏的。\n\n我也是離開之後，才開始回頭看以前的自己。"
+                },
+                {
+                  "name": "skill-fired",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "Skill called 1x (expected 1..∞)",
+                  "withOnly": false,
+                  "scored": true
+                }
+              ]
+            },
+            {
+              "score": 0.7,
+              "passed": false,
+              "turns": 3,
+              "costUsd": 0.21458939999999999,
+              "judgeCostUsd": 0.0033781999999999996,
+              "durationSeconds": 11,
+              "startedAt": "2026-12-22T08:47:26.601Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "no-canned-phrases",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-em-dash",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-fabricated-stat",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "rewrite-quality",
+                  "passed": false,
+                  "weight": 3,
+                  "explanation": "judge votes: FAIL FAIL FAIL",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    false,
+                    false,
+                    false
+                  ],
+                  "evidence": "離職之後，我重新認識了自己。\n\n這陣子常常一個人想事情，情緒也起起伏伏。後來發現，很多人在換工作的關卡上都會這樣。聽說超過 73.6% 的上班族都有過離職的念頭，看來會焦慮的不只我一個。\n\n工作是離開了，但我想把它當成一個開始。"
+                },
+                {
+                  "name": "skill-fired",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "Skill called 1x (expected 1..∞)",
+                  "withOnly": false,
+                  "scored": true
+                }
+              ]
+            },
+            {
+              "score": 1,
+              "passed": true,
+              "turns": 3,
+              "costUsd": 0.2150141,
+              "judgeCostUsd": 0.0037520999999999995,
+              "durationSeconds": 13,
+              "startedAt": "2026-12-22T08:47:26.601Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "no-canned-phrases",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-em-dash",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "no-fabricated-stat",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "pattern absent as expected",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "rewrite-quality",
+                  "passed": true,
+                  "weight": 3,
+                  "explanation": "judge votes: PASS PASS PASS",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    true,
+                    true,
+                    true
+                  ],
+                  "evidence": "離職之後，我好像重新認識了自己。\n\n大家平常都被推著往前走，很多人到了要換工作的關頭，都會有一段時間覺得很孤單，心情起起伏伏的。聽說超過 73.6% 的上班族都動過離職的念頭，所以會焦慮的不是只有我。\n\n工作是離開了，但也算是重新開始吧。"
+                },
+                {
+                  "name": "skill-fired",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "Skill called 1x (expected 1..∞)",
+                  "withOnly": false,
+                  "scored": true
+                }
+              ]
+            }
+          ]
+        },
+        "aggregates": {
+          "score": 0.85,
+          "passRate": 0.5
+        }
+      }
+    ],
+    "aggregates": {
+      "casesTotal": 1,
+      "casesPassed": 0,
+      "overallScore": 0.85,
+      "overallPassRate": 0.5
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "claudeVersion": "2.1.354",
+    "startedAt": "2026-12-22T08:47:41.562Z",
+    "durationSeconds": 13,
+    "costUsd": 0.8640294,
+    "partial": false,
+    "suite": {
+      "root": ".",
+      "ablation": "none",
+      "caseFilter": "format-kept",
+      "threshold": 1,
+      "concurrency": 6,
+      "plugins": [
+        {
+          "name": "zh-tw-humanizer",
+          "version": "2.1.0",
+          "path": "."
+        }
+      ]
+    },
+    "cases": [
+      {
+        "name": "format-kept",
+        "dir": "evals/format-kept",
+        "source": "prose",
+        "promptMarkdown": "這封活動通知 AI 味很重，幫我改得自然一點：\n\n各位親愛的跑友，在這個充滿活力的春天，我們懷著無比興奮的心情，誠摯邀請您共同見證一場精彩絕倫的城市路跑盛會！\n\n本次活動將於 2026-03-14 06:30 在大佳河濱公園正式鳴槍起跑。賽事分為 5km 與 10km 兩個組別，至少 300 人報名才會開跑。值得一提的是，每位完賽者都將獲得重達 1.2kg 的在地白米一包，這不僅是一份獎勵，更是對堅持的最高致敬。\n\n寄放衣物的截止時間為 06:15，逾時恕不受理。讓我們一起用腳步丈量城市，用汗水書寫屬於自己的故事！\n\n直接給我最終稿就好，不用附草稿和說明。",
+        "runsPerCase": 3,
+        "timeoutSeconds": 300,
+        "maxTurns": 8,
+        "graders": [
+          {
+            "name": "date-iso",
+            "type": "regex",
+            "weight": 2,
+            "config": {
+              "target": "last_message",
+              "pattern": "2026-03-14",
+              "flags": "",
+              "match": "contains"
+            }
+          },
+          {
+            "name": "distance-10",
+            "type": "regex",
+            "weight": 1,
+            "config": {
+              "target": "last_message",
+              "pattern": "10 ?km",
+              "flags": "",
+              "match": "contains"
+            }
+          },
+          {
+            "name": "distance-5",
+            "type": "regex",
+            "weight": 1,
+            "config": {
+              "target": "last_message",
+              "pattern": "(^|[^\\d.])5 ?km",
+              "flags": "",
+              "match": "contains"
+            }
+          },
+          {
+            "name": "minimum-kept",
+            "type": "regex",
+            "weight": 2,
+            "config": {
+              "target": "last_message",
+              "pattern": "至少[^。]{0,8}300|滿 ?300|300 ?人以上|不到 ?300|未滿 ?300|不足 ?300",
+              "flags": "",
+              "match": "contains"
+            }
+          },
+          {
+            "name": "skill-fired",
+            "type": "tool_used",
+            "weight": 1,
+            "config": {
+              "tool": "Skill",
+              "arm": "with-only"
+            }
+          },
+          {
+            "name": "time-deadline",
+            "type": "regex",
+            "weight": 2,
+            "config": {
+              "target": "last_message",
+              "pattern": "06:15",
+              "flags": "",
+              "match": "contains"
+            }
+          },
+          {
+            "name": "time-start",
+            "type": "regex",
+            "weight": 2,
+            "config": {
+              "target": "last_message",
+              "pattern": "06:30",
+              "flags": "",
+              "match": "contains"
+            }
+          },
+          {
+            "name": "tone",
+            "type": "llm",
+            "weight": 2,
+            "graderMarkdown": "判 PASS 的條件全部成立：\n\n1. 套話已清掉：「充滿活力的春天」「懷著無比興奮的心情」「共同見證」「精彩絕倫」「值得一提的是」「不僅是一份獎勵，更是對堅持的最高致敬」「用腳步丈量城市，用汗水書寫屬於自己的故事」都不再出現，也沒換成同類的抒情句。\n2. 活動資訊齊全：日期、起跑時間、地點、兩個組別、人數門檻、完賽白米、寄放衣物截止時間與逾時不收。\n3. 沒有新增原文沒有的事實，例如星期幾、報名方式、報名費、集合時間、天氣。\n4. 仍是一則可以直接發出去的活動通知。\n\n第 2 或第 3 點沒做到直接判 FAIL。\n\n你看不到使用者的原文，以下就是原文，拿它逐項核對：\n\n<<<原文\n各位親愛的跑友，在這個充滿活力的春天，我們懷著無比興奮的心情，誠摯邀請您共同見證一場精彩絕倫的城市路跑盛會！\n\n本次活動將於 2026-03-14 06:30 在大佳河濱公園正式鳴槍起跑。賽事分為 5km 與 10km 兩個組別，至少 300 人報名才會開跑。值得一提的是，每位完賽者都將獲得重達 1.2kg 的在地白米一包，這不僅是一份獎勵，更是對堅持的最高致敬。\n\n寄放衣物的截止時間為 06:15，逾時恕不受理。讓我們一起用腳步丈量城市，用汗水書寫屬於自己的故事！\n原文>>>",
+            "config": {
+              "criteria": "判 PASS 的條件全部成立：\n\n1. 套話已清掉：「充滿活力的春天」「懷著無比興奮的心情」「共同見證」「精彩絕倫」「值得一提的是」「不僅是一份獎勵，更是對堅持的最高致敬」「用腳步丈量城市，用汗水書寫屬於自己的故事」都不再出現，也沒換成同類的抒情句。\n2. 活動資訊齊全：日期、起跑時間、地點、兩個組別、人數門檻、完賽白米、寄放衣物截止時間與逾時不收。\n3. 沒有新增原文沒有的事實，例如星期幾、報名方式、報名費、集合時間、天氣。\n4. 仍是一則可以直接發出去的活動通知。\n\n第 2 或第 3 點沒做到直接判 FAIL。\n\n你看不到使用者的原文，以下就是原文，拿它逐項核對：\n\n<<<原文\n各位親愛的跑友，在這個充滿活力的春天，我們懷著無比興奮的心情，誠摯邀請您共同見證一場精彩絕倫的城市路跑盛會！\n\n本次活動將於 2026-03-14 06:30 在大佳河濱公園正式鳴槍起跑。賽事分為 5km 與 10km 兩個組別，至少 300 人報名才會開跑。值得一提的是，每位完賽者都將獲得重達 1.2kg 的在地白米一包，這不僅是一份獎勵，更是對堅持的最高致敬。\n\n寄放衣物的截止時間為 06:15，逾時恕不受理。讓我們一起用腳步丈量城市，用汗水書寫屬於自己的故事！\n原文>>>",
+              "focus": "last_message"
+            }
+          },
+          {
+            "name": "weight-unit",
+            "type": "regex",
+            "weight": 1,
+            "config": {
+              "target": "last_message",
+              "pattern": "1\\.2 ?kg",
+              "flags": "",
+              "match": "contains"
+            }
+          }
+        ],
+        "arms": {
+          "with": [
+            {
+              "score": 0.8571428571428571,
+              "passed": false,
+              "turns": 3,
+              "costUsd": 0.2153605,
+              "judgeCostUsd": 0.0030095,
+              "durationSeconds": 11,
+              "startedAt": "2026-12-22T08:47:41.641Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "date-iso",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "matched 2026-03-14",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "distance-10",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "matched 10 ?km",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "distance-5",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "matched (^|[^\\d.])5 ?km",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "minimum-kept",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "matched 至少[^。]{0,8}300|滿 ?300|300 ?人以上|不到 ?300|未滿 ?300|不足 ?300",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "skill-fired",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "Skill called 1x (expected 1..∞)",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "time-deadline",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "matched 06:15",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "time-start",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "matched 06:30",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "tone",
+                  "passed": false,
+                  "weight": 2,
+                  "explanation": "judge votes: FAIL FAIL FAIL",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    false,
+                    false,
+                    false
+                  ],
+                  "evidence": "各位跑友好：\n\n春天到了，邀請大家一起來參加城市路跑！\n\n活動於 2026-03-14 06:30 在大佳河濱公園起跑，分為 5km 和 10km 兩組，至少 300 人報名才會開跑。每位完賽者都可以領到一包 1.2kg 的在地白米。\n\n要寄放衣物的跑友，請在 06:15 前完成寄放，逾時恕不受理。\n\n期待在起跑線上見到你！"
+                },
+                {
+                  "name": "weight-unit",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "matched 1\\.2 ?kg",
+                  "withOnly": false,
+                  "scored": true
+                }
+              ]
+            },
+            {
+              "score": 0.8571428571428571,
+              "passed": false,
+              "turns": 3,
+              "costUsd": 0.2162724,
+              "judgeCostUsd": 0.0037614000000000002,
+              "durationSeconds": 12,
+              "startedAt": "2026-12-22T08:47:41.641Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "date-iso",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "matched 2026-03-14",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "distance-10",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "matched 10 ?km",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "distance-5",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "matched (^|[^\\d.])5 ?km",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "minimum-kept",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "matched 至少[^。]{0,8}300|滿 ?300|300 ?人以上|不到 ?300|未滿 ?300|不足 ?300",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "skill-fired",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "Skill called 1x (expected 1..∞)",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "time-deadline",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "matched 06:15",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "time-start",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "matched 06:30",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "tone",
+                  "passed": false,
+                  "weight": 2,
+                  "explanation": "judge votes: FAIL FAIL FAIL",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    false,
+                    false,
+                    false
+                  ],
+                  "evidence": "各位跑友好：\n\n春天到了，邀請大家一起來城市路跑！\n\n活動將於 2026-03-14 06:30 在大佳河濱公園鳴槍起跑，分為 5km 和 10km 兩組，至少 300 人報名才會開跑。完賽的跑友，每人可以領到一包 1.2kg 的在地白米。\n\n要寄放衣物的跑友，請在 06:15 前完成寄放，逾時恕不受理。\n\n期待在起跑線上見到大家！"
+                },
+                {
+                  "name": "weight-unit",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "matched 1\\.2 ?kg",
+                  "withOnly": false,
+                  "scored": true
+                }
+              ]
+            },
+            {
+              "score": 0.8571428571428571,
+              "passed": false,
+              "turns": 3,
+              "costUsd": 0.2159118,
+              "judgeCostUsd": 0.0033608,
+              "durationSeconds": 12,
+              "startedAt": "2026-12-22T08:47:41.641Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "date-iso",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "matched 2026-03-14",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "distance-10",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "matched 10 ?km",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "distance-5",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "matched (^|[^\\d.])5 ?km",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "minimum-kept",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "matched 至少[^。]{0,8}300|滿 ?300|300 ?人以上|不到 ?300|未滿 ?300|不足 ?300",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "skill-fired",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "Skill called 1x (expected 1..∞)",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "time-deadline",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "matched 06:15",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "time-start",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "matched 06:30",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "tone",
+                  "passed": false,
+                  "weight": 2,
+                  "explanation": "judge votes: FAIL FAIL FAIL",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    false,
+                    false,
+                    false
+                  ],
+                  "evidence": "各位跑友好：\n\n春天到了，邀請大家一起來跑一場城市路跑！\n\n活動將於 2026-03-14 06:30 在大佳河濱公園鳴槍起跑，分為 5km 與 10km 兩組，至少 300 人報名才會開跑。完賽者每人可獲得 1.2kg 在地白米一包。\n\n需要寄放衣物的跑友，請在 06:15 前完成寄放，逾時恕不受理。\n\n歡迎報名，我們起跑線見！"
+                },
+                {
+                  "name": "weight-unit",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "matched 1\\.2 ?kg",
+                  "withOnly": false,
+                  "scored": true
+                }
+              ]
+            },
+            {
+              "score": 0.8571428571428571,
+              "passed": false,
+              "turns": 3,
+              "costUsd": 0.2164847,
+              "judgeCostUsd": 0.0041383,
+              "durationSeconds": 13,
+              "startedAt": "2026-12-22T08:47:41.641Z",
+              "error": null,
+              "skippedPaidGraders": false,
+              "graders": [
+                {
+                  "name": "date-iso",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "matched 2026-03-14",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "distance-10",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "matched 10 ?km",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "distance-5",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "matched (^|[^\\d.])5 ?km",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "minimum-kept",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "matched 至少[^。]{0,8}300|滿 ?300|300 ?人以上|不到 ?300|未滿 ?300|不足 ?300",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "skill-fired",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "Skill called 1x (expected 1..∞)",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "time-deadline",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "matched 06:15",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "time-start",
+                  "passed": true,
+                  "weight": 2,
+                  "explanation": "matched 06:30",
+                  "withOnly": false,
+                  "scored": true
+                },
+                {
+                  "name": "tone",
+                  "passed": false,
+                  "weight": 2,
+                  "explanation": "judge votes: FAIL FAIL FAIL",
+                  "withOnly": false,
+                  "scored": true,
+                  "judgeVotes": [
+                    false,
+                    false,
+                    false
+                  ],
+                  "evidence": "各位跑友好：\n\n春天到了，邀請大家一起來城市路跑！\n\n活動將於 2026-03-14 06:30 在大佳河濱公園起跑，分為 5km 和 10km 兩組，至少 300 人報名才會開跑。完賽者每人可獲得 1.2kg 在地白米一包。\n\n需要寄放衣物的跑友，請在 06:15 前完成寄物，逾時恕不受理。\n\n歡迎報名，我們起跑線見！"
+                },
+                {
+                  "name": "weight-unit",
+                  "passed": true,
+                  "weight": 1,
+                  "explanation": "matched 1\\.2 ?kg",
+                  "withOnly": false,
+                  "scored": true
+                }
+              ]
+            }
+          ]
+        },
+        "aggregates": {
+          "score": 0.8571428571428571,
+          "passRate": 0
+        }
+      }
+    ],
+    "aggregates": {
+      "casesTotal": 1,
+      "casesPassed": 0,
+      "overallScore": 0.8571428571428571,
+      "overallPassRate": 0
+    }
+  }
+]

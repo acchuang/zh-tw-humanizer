@@ -3,7 +3,7 @@
 44 cases, run with `claude plugin eval . --runs 2 --no-publish --trust-plugin -j 6 --max-cost-usd 28`. Each case runs twice with the skill and twice with a no-plugin baseline. Δ = with − without.
 
 - Date: 2026-12-22, skill v2.1.0 release candidate, Claude Code 2.1.354, default model. Cost $23.64, 292 s (with-arm $18.97, $0.216/run vs $0.224/run in v2.0.0).
-- **The released text differs from the measured text by one clause.** After this run, 「主張本身留著」 was removed from pattern 3 because it probably caused some of the losses below. The suite has not been rerun since, so whether the removal helps is unknown.
+- **The released text differs from the measured text by one clause.** After this run, 「主張本身留著」 was removed from pattern 3 because it probably caused some of the losses below. Only the six cases below 1.00 were rerun on the released text (see [Retest](#retest-of-the-six-weak-cases)). The full suite was not.
 - Two runs per arm is a small sample, and scores swing between runs. Read per-case rows as indicative, and the aggregate as the signal.
 - Graders: regex for seeded facts (numbers, dates, URLs, codes), em dashes, canned phrases and mainland vocabulary. Regexes run as JavaScript `RegExp`. An LLM judge, 3 votes (the result file records only judge cost, not the judge model or its reasons), for no-fabrication, light-touch, tone and injection handling. Every LLM rubric embeds the source text, because the judge can't see the prompt.
 - The full run is archived in [`evals/benchmarks/2026-12-22-v2.1.0.json`](evals/benchmarks/2026-12-22-v2.1.0.json) (per-run scores, grader verdicts, judge votes and outputs; local `tracePath`s dropped, repo path made relative), and the numbers below recompute from it. `evals/results/` stays gitignored for new runs.
@@ -66,6 +66,21 @@ The skill beats the baseline in 21 cases, ties in 20, and loses in 3. `skill-fir
 | vocab-seeded | 1.00 | 1.00 | +0.00 |
 | voice-calibration | 0.79 | 1.00 | -0.21 |
 
+## Retest of the six weak cases
+
+Same day, released text, 4 runs per arm, $5.77. The three losses ran with a fresh baseline, the other three with the skill only. Archived in [`evals/benchmarks/2026-12-22-v2.1.0-retest.json`](evals/benchmarks/2026-12-22-v2.1.0-retest.json) as a list of six results. These numbers are not merged into the table above.
+
+| case | full run, with | retest, with | retest, without | runs passing |
+|---|---|---|---|---|
+| voice-calibration | 0.79 | 0.89 | 0.95 | 2 / 4 |
+| shop-promo | 0.85 | 0.93 | 0.87 | 1 / 4 |
+| blog-travel | 0.92 | 0.92 | 0.88 | 2 / 4 |
+| shop-earbuds | 0.93 | 1.00 | not run | 4 / 4 |
+| soup-blog-heavy | 0.83 | 0.85 | not run | 2 / 4 |
+| format-kept | 0.85 | 0.86 | not run | 0 / 4 |
+
+`shop-promo` and `blog-travel` now beat the baseline. `voice-calibration` still trails it, by one failed run in four. Only `shop-earbuds` passed every run. Two to four runs per case are too few to say how much of the change came from removing the clause.
+
 ## Compared with v2.0.0
 
 v2.0.0 scored 0.994 vs 0.87 on 40 cases, with 24 wins, 16 ties and 0 losses ([archive](evals/benchmarks/2026-12-17-v2.0.0.json)). On those same 40 cases, v2.1.0 scored 0.983 vs 0.895.
@@ -75,6 +90,8 @@ v2.0.0 scored 0.994 vs 0.87 on 40 cases, with 24 wins, 16 ties and 0 losses ([ar
 - Four cases are new: `format-kept`, `rhythm-clean`, `post-oversection` and `pr-no-tradeoff`. Only `post-oversection` separates the skill from the baseline (1.00 vs 0.70).
 
 ## Known weaknesses
+
+Scores here are from the full run. The retest reproduced every weakness except `shop-earbuds` and the added call to action in `shop-promo`.
 
 - **`voice-calibration` (0.79, loses to the baseline's 1.00).** Both runs failed `voice-match-no-leak`, each on a 2-to-1 vote. The outputs kept the source's inflated claims about the desk in a casual voice.
 - **`shop-promo` (0.85 vs 0.87).** Both runs kept the canned phrase 「還有驚喜好禮」. One run also added a call to action the source did not have.
