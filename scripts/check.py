@@ -479,6 +479,136 @@ def compare(source, draft):
     return hits
 
 
+# 意思層的提示：數字還在，但單位、否定、推測、上下限或次數變了。只提示，不影響 exit code
+_CN_DIGIT = {c: i for i, c in enumerate("零一二三四五六七八九")} | {"〇": 0, "兩": 2}
+_CN_SCALE = {"十": 10, "百": 100, "千": 1000}
+_BIG = {"萬": 10**4, "億": 10**8}
+_UNIT_ALIASES = {
+    "公里": ("公里", "千米", "km"), "公尺": ("公尺", "米"), "公分": ("公分", "厘米", "cm"),
+    "公釐": ("公釐", "毫米", "mm"), "公斤": ("公斤", "千克", "kg"), "公克": ("公克", "克"),
+    "毫克": ("毫克", "mg"), "公升": ("公升",), "毫升": ("毫升", "ml", "mL"),
+    "%": ("%", "％"), "百分點": ("個百分點", "百分點"), "倍": ("倍",), "成": ("成",),
+    "毫秒": ("毫秒", "ms"), "秒": ("秒鐘", "秒"), "分鐘": ("分鐘",), "小時": ("個小時", "小時", "個鐘頭", "鐘頭"),
+    "天": ("天", "日"), "週": ("個星期", "星期", "個禮拜", "禮拜", "週"), "個月": ("個月",),
+    "年": ("年",), "人": ("個人", "人", "位", "名"), "次": ("次",),
+    "元": ("元", "塊錢", "塊"), "美元": ("美元", "美金"),
+}
+_UNIT_OF = {a: u for u, aliases in _UNIT_ALIASES.items() for a in aliases}
+_CN_NUM = r"[零〇一二兩三四五六七八九十百千萬億]+"
+QTY_RE = re.compile(
+    rf"(?P<num>(?<![\w.,-])\d[\d,]*(?:\.\d+)?|(?<=[\u4e00-\u9fff])\d[\d,]*(?:\.\d+)?|(?<![第零〇一二兩三四五六七八九十百千萬億]){_CN_NUM})"
+    rf"\s*(?P<big>[萬億])?\s*(?P<unit>{'|'.join(sorted(map(re.escape, _UNIT_OF), key=len, reverse=True))})?(?![A-Za-z])"
+)
+_BOUNDS = (
+    ("上限", r"(?:不超過|最多|至多|頂多|上限)[^\d，。；\n]{0,4}$", r"^\s*(?:以下|以內|之內|內)"),
+    ("下限", r"(?:至少|最少|不少於|不低於|超過|起碼)[^\d，。；\n]{0,4}$", r"^\s*(?:以上|起跳)"),
+    # 「至少 300 人才開」與「未滿 300 人不開」同義，方向不判
+    ("門檻", r"(?:未滿|不到|不足|不滿|滿)[^\d，。；\n]{0,4}$", r"^(?!)"),
+)
+_APPROX_RE = (r"(?:大約|大概|約略|約|將近|接近|近|差不多)\s*$", r"^\s*(?:左右|上下|出頭|多)")
+_HEDGES = {
+    "推測": r"可能|或許|也許|恐怕|大概|未必|不一定|不見得|有機會|似乎|疑似|看來|應該",
+    "預估": r"預計|預估|預期|估計|估算|計畫|打算|預定",
+}
+_NEG = r"(?:無需|無須|不需要|不需|不必|不用|不會|不能|不可以|不可|不得|不應|沒有|沒|無法|禁止|不|未|勿)"
+# 「未滿 300 人就不開跑」是條件句，和「至少 300 人才開跑」同義，所以「就不」不算
+NEG_STEM_RE = re.compile(
+    rf"(?<!就){_NEG}(?!僅|只|但|過|同|斷|少|論|管|如|妨|錯|久|見得|一定|來|免|禁|愧|僅僅)(?P<stem>[\u4e00-\u9fff]{{2}})"
+)
+_NEG_NEAR_RE = re.compile(r"(?:不(?![僅只但過同斷少論管如妨錯])|沒|未(?!來)|無(?!論|比|疑)|勿|禁止|別(?!人|的))[\u4e00-\u9fff]{0,4}$")
+
+
+def _cn_value(s):
+    """三十二萬 → 320000；讀不出來（單獨的百、千、萬）回傳 None。"""
+    if not any(c in _CN_DIGIT or c == "十" for c in s):
+        return None
+    total = section = digit = 0
+    for c in s:
+        if c in _CN_DIGIT:
+            digit = _CN_DIGIT[c]
+        elif c in _CN_SCALE:
+            section += (digit or 1) * _CN_SCALE[c]
+            digit = 0
+        else:
+            total += (section + digit) * _BIG[c]
+            section = digit = 0
+    return total + section + digit
+
+
+def _quantities(text):
+    """回傳 [(數值, 單位或 None, 是否中文數字, 原文, 上下限, 是否約數)]。"""
+    out = []
+    for m in QTY_RE.finditer(text):
+        raw, unit = m["num"], _UNIT_OF.get(m["unit"])
+        cn = not raw[0].isdigit()
+        if cn and (unit is None or raw == "一"):
+            continue  # 「一次」「一個」多半不是數量
+        value = _cn_value(raw) if cn else float(raw.replace(",", ""))
+        if value is None:
+            continue
+        value = round(value * _BIG.get(m["big"], 1), 6)
+        before, after = text[max(0, m.start() - 10):m.start()], text[m.end():m.end() + 4]
+        bound = next((k for k, b, a in _BOUNDS if re.search(b, before) or re.search(a, after)), None)
+        approx = bool(re.search(_APPROX_RE[0], before) or re.search(_APPROX_RE[1], after))
+        out.append((value, unit, cn, m.group(0).strip(), bound, approx))
+    return out
+
+
+def _polarity(text):
+    """回傳只以否定形出現的兩字詞。"""
+    stems = {m["stem"] for m in NEG_STEM_RE.finditer(text)}
+    return {w for w in stems if _negated(text, w) == {True}}
+
+
+def _negated(text, word):
+    return {bool(_NEG_NEAR_RE.search(text[max(0, m.start() - 7):m.start()])) for m in re.finditer(word, text)}
+
+
+def compare_meaning(source, draft):
+    """回傳 [(規則, 說明)]：事實還在但意思可能變了，請人工確認（不影響 exit code）。"""
+    def clean(t):
+        for rx in (FENCE_RE, URL_RE, EMAIL_RE, DATE_RE, VERSION_RE):
+            t = rx.sub(lambda m: " " * len(m.group(0)), t)
+        return t
+
+    source, draft = clean(source), clean(draft)
+    src, new = _quantities(source), _quantities(draft)
+    hits = []
+    for value in dict.fromkeys(q[0] for q in src):
+        a, b = [q for q in src if q[0] == value], [q for q in new if q[0] == value]
+        label = a[0][3]
+        if not b:
+            if a[0][2]:  # 阿拉伯數字由 compare() 擋，這裡只補中文數字
+                hits.append(("數量", f"「{label}」改寫後找不到"))
+            continue
+        ua, ub = {q[1] for q in a} - {None}, {q[1] for q in b} - {None}
+        if ua and ub and ua - ub:
+            hits.append(("單位", f"「{label}」改寫後變成「{b[0][3]}」"))
+        ba, bb = {q[4] for q in a} - {None}, {q[4] for q in b} - {None}
+        if ba and not bb:
+            hits.append(("上下限", f"「{label}」原稿是{'、'.join(sorted(ba))}，改寫後沒有上下限"))
+        elif ba and "門檻" not in ba | bb and ba != bb:
+            hits.append(("上下限", f"「{label}」原稿是{'、'.join(sorted(ba))}，改寫後是{'、'.join(sorted(bb))}"))
+        if any(q[5] for q in a) and not any(q[5] for q in b):
+            hits.append(("約數", f"「{label}」原稿是約數，改寫後變成確數"))
+        if len(a) > len(b):
+            hits.append(("次數", f"「{label}」原稿出現 {len(a)} 次，改寫後 {len(b)} 次"))
+    for value, _, cn, label, *_ in new:
+        if cn and value not in {q[0] for q in src}:
+            hits.append(("數量", f"「{label}」原稿沒有"))
+    for word in sorted(_polarity(source)):
+        if _negated(draft, word) == {False}:
+            hits.append(("否定", f"「{word}」原稿是否定，改寫後變肯定"))
+    for word in sorted(_polarity(draft)):
+        if _negated(source, word) == {False}:
+            hits.append(("否定", f"「{word}」原稿是肯定，改寫後變否定"))
+    for kind, rx in _HEDGES.items():
+        found = re.search(rx, source)
+        if found and not re.search(rx, draft):
+            hits.append(("保留語氣", f"原稿有{kind}（「{found.group(0)}」），改寫後沒有"))
+    return hits
+
+
 def skipped_context_terms(text, respect_quotes=False):
     prose = strip_protected(text, respect_quotes=respect_quotes)
     return sorted({w for w in load_context_terms() if w in prose})
@@ -594,6 +724,35 @@ def self_test():
     assert gone(md.replace("| 1 | 2 |\n", ""), "表格列")
     # 程式碼區塊裡的 # 註解不算標題
     assert structure("```\n# note\n```")["標題"] == 0
+    # 意思層提示：每組都是 compare() 抓不到的漂移
+    kinds = lambda a, b: {r for r, _ in compare_meaning(a, b)}
+    for a, b, want in (
+        ("路線長 5 公里", "路線長 5 公尺", "單位"),
+        ("成長 30%", "成長 30 倍", "單位"),
+        ("約 300 人參加", "300 人參加", "約數"),
+        ("目前不支援離線", "目前支援離線", "否定"),
+        ("支援離線使用", "不支援離線使用", "否定"),
+        ("可能提升效能", "會提升效能", "保留語氣"),
+        ("至少 3 天前取消", "最多 3 天前取消", "上下限"),
+        ("至少 3 天前取消", "3 天前取消", "上下限"),
+        ("試用三個月", "試用五個月", "數量"),
+        ("甲案 20 元，乙案 20 元", "甲案 20 元，乙案另計", "次數"),
+    ):
+        assert compare(a, b) == [], (a, compare(a, b))
+        assert want in kinds(a, b), (a, b, compare_meaning(a, b))
+    for a, b in (
+        ("距離 5km，重 2 千克", "距離 5 公里，重 2 公斤"),
+        ("至少 300 人報名才會開跑", "未滿 300 人就不開跑"),
+        ("大約 300 人左右參加", "約 300 人參加"),
+        ("這不僅支援離線，更支援同步", "支援離線，也支援同步"),
+        ("無需任何設定即可使用", "不用設定就能用"),
+        ("或許可能有一些影響", "可能有影響"),
+        ("一次搞定三個月的帳", "搞定 3 個月的帳"),
+        ("營收 3 萬元", "營收三萬元"),
+        ("未來將持續優化", "之後會繼續改"),
+        ("2026 年 3 月 14 日前完成", "2026年3月14日前要完成"),
+    ):
+        assert compare_meaning(a, b) == [], (a, b, compare_meaning(a, b))
     # 注意詞提示
     words = [(10, "專家指出"), (15, "未來可期")]
     assert [h[2:] for h in scan_patterns("專家指出，公司未來可期。", words)] == [(10, "專家指出"), (15, "未來可期")]
@@ -655,6 +814,7 @@ def _build_json_payload(items, respect_quotes=False, with_patterns=False):
     hits = []
     fact_diffs = []
     structure_diffs = []
+    meaning_hints = []
     pattern_hints = []
     rhythm_hints = []
     skipped = []
@@ -671,6 +831,8 @@ def _build_json_payload(items, respect_quotes=False, with_patterns=False):
                 fact_diffs.append({"file": name, "rule": rule, "note": note})
             for rule, note in compare_structure(source, text):
                 structure_diffs.append({"file": name, "rule": rule, "note": note})
+            for rule, note in compare_meaning(source, text):
+                meaning_hints.append({"file": name, "rule": rule, "note": note})
         if with_patterns:
             for line, col, num, w in scan_patterns(text):
                 pattern_hints.append({"file": name, "line": line, "col": col, "pattern": num, "match": w})
@@ -681,6 +843,7 @@ def _build_json_payload(items, respect_quotes=False, with_patterns=False):
         "hits": hits,
         "fact_diffs": fact_diffs,
         "structure_diffs": structure_diffs,
+        "meaning_hints": meaning_hints,
         "pattern_hints": pattern_hints,
         "rhythm_hints": rhythm_hints,
         "skipped_context_terms": skipped,
@@ -721,6 +884,8 @@ def main(argv):
             print(f"{draft_name}  {rule}  {note}")
             total.append(rule)
         for rule, note in compare_structure(source, draft):
+            print(f"{draft_name}  提示  {rule}：{note}")
+        for rule, note in compare_meaning(source, draft):
             print(f"{draft_name}  提示  {rule}：{note}")
         if args.patterns:
             print_hints(draft_name, draft)

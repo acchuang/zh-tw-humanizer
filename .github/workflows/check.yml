@@ -17,3 +17,4 @@ jobs:
           node-version: "22"
       - run: python3 scripts/check.py --self-test
       - run: python3 scripts/validate_repo.py
+      - run: python3 scripts/sync_site_checker.py --check
