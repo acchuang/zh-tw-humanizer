@@ -1,7 +1,7 @@
 # zh-tw-humanizer：台式中文去 AI 味編輯
 
 [![npx skills add](https://img.shields.io/badge/npx_skills_add-acchuang%2Fzh--tw--humanizer-000000)](#安裝方式)
-[![version](https://img.shields.io/badge/skill-v2.1.0-blue)](SKILL.md)
+[![version](https://img.shields.io/badge/skill-v2.1.1-blue)](SKILL.md)
 [![check](https://github.com/acchuang/zh-tw-humanizer/actions/workflows/check.yml/badge.svg)](https://github.com/acchuang/zh-tw-humanizer/actions/workflows/check.yml)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
